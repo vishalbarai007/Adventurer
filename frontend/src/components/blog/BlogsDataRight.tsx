@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { FiShoppingCart, FiStar, FiTag, FiInfo } from 'react-icons/fi';
+import toast from 'react-hot-toast';
 
 interface AdProduct {
   id: string;
@@ -62,8 +63,21 @@ const adProducts: AdProduct[] = [
 ];
 
 const BlogsDataRight: React.FC = () => {
+  const [copiedPromo, setCopiedPromo] = useState(false);
+
+  const handleApplyPromo = async () => {
+    try {
+      await navigator.clipboard.writeText("ADVENTURER15");
+      setCopiedPromo(true);
+      toast.success("Promo code ADVENTURER15 copied!");
+      window.setTimeout(() => setCopiedPromo(false), 2000);
+    } catch {
+      toast.error("Copy failed. Code: ADVENTURER15");
+    }
+  };
+
   return (
-    <div className="BlogsContainerRight w-full md:w-[30%] p-6 bg-slate-100/70 border-t md:border-t-0 md:border-l border-slate-200/50 flex flex-col h-[calc(100vh-5rem)] md:h-screen overflow-y-auto">
+    <div className="BlogsContainerRight w-full md:w-[30%] p-6 bg-slate-100/70 border-t md:border-t-0 md:border-l border-slate-200/50 flex flex-col md:sticky md:top-20 md:max-h-[calc(100vh-5rem)] md:overflow-y-auto">
       {/* Sidebar Header */}
       <div className="mb-6 flex justify-between items-center">
         <div className="flex items-center gap-2">
@@ -80,7 +94,7 @@ const BlogsDataRight: React.FC = () => {
         {adProducts.map((product) => (
           <div
             key={product.id}
-            className="bg-white border border-gray-150 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300"
+            className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300"
           >
             {/* Product Image */}
             <div className="relative h-48 bg-gray-50 overflow-hidden group">
@@ -162,9 +176,13 @@ const BlogsDataRight: React.FC = () => {
             <span className="text-xs font-mono font-bold tracking-wider text-green-200">
               Promo: ADVENTURER15
             </span>
-            <span className="text-[11px] font-bold text-white underline cursor-pointer hover:text-green-200">
-              Apply
-            </span>
+            <button
+              type="button"
+              onClick={handleApplyPromo}
+              className="text-[11px] font-bold text-white underline cursor-pointer hover:text-green-200"
+            >
+              {copiedPromo ? "Copied!" : "Copy Code"}
+            </button>
           </div>
         </div>
         {/* Background Decorative Circle */}

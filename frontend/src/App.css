@@ -1,15 +1,11 @@
-* {
-  margin: 0%;
-  padding: 0%;
+*, *::before, *::after {
   box-sizing: border-box;
 }
-
 
 body {
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
-  /* overflow-y: hidden; */
+  overflow-x: clip;
 }
 
 .vintage-mask {
@@ -100,11 +96,6 @@ body {
 }
 
 
-.Pre_login_homepage_content {
-  background-image: url("./assets/pexels-ofir-eliav-2397652-6938309.jpg");
-  background-size: cover;
-}
-
 .loginform {
   /* From https://css.glass */
   background: rgba(255, 255, 255, 0.19);
@@ -118,8 +109,6 @@ body {
 .loginpagebackground {
   background-size: cover;
   background-position: center;
-  animation: image 30s infinite alternate;
-
 }
 
 
@@ -255,11 +244,6 @@ dad7cd
   -webkit-text-stroke: 1px black;
 }
 
-.scaleImage {
-  transition: all 0.5s;
-  transform: scaleZ(1.1);
-}
-
 
 /* Custom scrollbar styling */
 .scrollbar-thin::-webkit-scrollbar {
@@ -296,28 +280,8 @@ dad7cd
 }
 
 .Counter {
-  background-image: url("../assets/Blogs/Bg.webp");
+  background-image: url("https://res.cloudinary.com/djk32h7rn/image/upload/v1778055954/adventurer_assets_migration/images/Bg_jd7hi7.webp");
   background-size: cover;
-}
-
-
-/*
- *  STYLE 4
- */
-
-#style-4::-webkit-scrollbar-track {
-  -webkit-box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.3);
-  background-color: #F5F5F5;
-}
-
-#style-4::-webkit-scrollbar {
-  width: 10px;
-  background-color: #F5F5F5;
-}
-
-#style-4::-webkit-scrollbar-thumb {
-  background-color: #000000;
-  border: 2px solid #555555;
 }
 
 

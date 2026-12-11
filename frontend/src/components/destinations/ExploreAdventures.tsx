@@ -32,14 +32,14 @@ type Explore = {
           className="relative w-full py-8 sm:py-12 md:py-16 lg:py-20 px-4 sm:px-6 md:px-8 lg:px-[10vw] text-black"
           id="explore-section"
         >
-          <h1
+          <h2
             className="text-3xl sm:text-4xl md:text-5xl font-light text-center capitalize"
             data-aos="fade-up"
           >
             Explore Adventurous Sports
-          </h1>
+          </h2>
           <p
-            className="w-full sm:w-3/4 md:w-2/3 lg:w-1/2 min-w-[300px] mx-auto mt-4 sm:mt-6 md:mt-8 text-center leading-[25px] opacity-60"
+            className="w-full sm:w-3/4 md:w-2/3 lg:w-1/2 mx-auto mt-4 sm:mt-6 md:mt-8 text-center leading-[25px] opacity-70"
             data-aos="fade-up"
           >
             Dive into the thrill of adventurous sports that ignite your spirit.
@@ -58,11 +58,12 @@ type Explore = {
                const isBlurred = selectedImage !== null && !isSelected;
  
                return (
-                 <div
+                 <button
+                   type="button"
                    key={`${explore.name}-${index}`}
-                   className={`relative rounded-2xl overflow-hidden cursor-pointer transition-all duration-300
-                     ${isSelected ? "z-50 shadow-[2px_2px_10px_10px_gray]" : "hover:shadow-md"}
-                     ${index === 1 ? 'row-span-2' : ''} ${index === explores.length - 1 ? 'col-span-2' : ''}
+                   className={`relative text-left rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-brand-green
+                     ${isSelected ? "z-30 shadow-2xl" : "hover:shadow-md"}
+                     ${index === 1 ? 'sm:row-span-2' : ''} ${index === explores.length - 1 ? 'sm:col-span-2' : ''}
                      ${isBlurred ? "opacity-80 scale-95" : "opacity-100 scale-100"}`}
                    onClick={() => handleImageClick(index)}
                  >
@@ -81,16 +82,16 @@ type Explore = {
                    {/* Content */}
                    <div className={`absolute inset-0 flex flex-col justify-end p-6 text-[#EADED0] transition-all duration-300
                      ${isSelected ? "bg-gradient-to-t from-black to-transparent" : ""}`}>
-                     <h2 className="text-2xl font-bold mb-2 drop-shadow-lg">{explore.name}</h2>
+                     <h3 className="text-2xl font-bold mb-2 drop-shadow-lg">{explore.name}</h3>
                      <p className="text-sm opacity-90 flex items-center gap-2 drop-shadow-md">
                        <span className="w-1.5 h-1.5 bg-white rounded-full"></span>
-                       View more
+                       {isSelected ? "Show less" : "View more"}
                      </p>
                      {isSelected && (
                        <p className="mt-4 text-sm leading-relaxed drop-shadow-lg">{explore.desc}</p>
                      )}
                    </div>
-                 </div>
+                 </button>
                );
              })}
            </div>

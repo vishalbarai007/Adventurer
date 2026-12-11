@@ -1,32 +1,37 @@
 import { Router, Request, Response } from 'express';
-import { db } from '../config/firebase';
+import { admin, db } from '../config/firebase';
 
 const router = Router();
 
-router.get('/', async (req: Request, res: Response) => {
+router.get('/', async (_req: Request, res: Response) => {
   try {
     const snapshot = await db.collection('Blogs').get();
-    const blogs: any = {};
-    snapshot.forEach(doc => {
+    const blogs: Record<string, any> = {};
+    snapshot.forEach((doc) => {
       blogs[doc.id] = {
         id: doc.id,
-        ...doc.data()
+        ...doc.data(),
       };
     });
     return res.json(blogs);
   } catch (error: any) {
-    console.error(`Error fetching data: ${error}`);
-    return res.status(500).json({ error: error.message });
+    console.error(`Error fetching blogs: ${error}`);
+    return res.status(500).json({ error: 'Failed to load blogs' });
   }
 });
 
-// POST /blog/:id/comment - Add a comment to a specific blog post
+// POST /blog/:id/comment - Add a comment atomically with validation
 router.post('/:id/comment', async (req: Request, res: Response) => {
   try {
     const { id } = req.params as { id: string };
-    const { name, text } = req.body;
+    const { name, text } = req.body || {};
 
-    if (!name || !text) {
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      typeof text !== 'string' ||
+      !text.trim()
+    ) {
       return res.status(400).json({ error: 'Name and text are required fields.' });
     }
 
@@ -37,19 +42,16 @@ router.post('/:id/comment', async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Blog not found' });
     }
 
-    const blogData = doc.data();
-    const comments = blogData?.comments || [];
-
     const newComment = {
-      id: db.collection('Blogs').doc().id, // Generate a unique id for the comment
-      name: name.trim(),
-      text: text.trim(),
+      id: db.collection('Blogs').doc().id,
+      name: name.trim().slice(0, 80),
+      text: text.trim().slice(0, 1000),
       timestamp: new Date().toISOString(),
     };
 
-    comments.push(newComment);
-
-    await blogRef.update({ comments });
+    await blogRef.update({
+      comments: admin.firestore.FieldValue.arrayUnion(newComment),
+    });
 
     return res.status(201).json(newComment);
   } catch (error: any) {

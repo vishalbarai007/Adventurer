@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useForm, SubmitHandler } from "react-hook-form";
+import { useForm, SubmitHandler, UseFormRegister, RegisterOptions } from "react-hook-form";
 import { FaApple, FaEye, FaEyeSlash, FaUser, FaEnvelope, FaLock, FaCheck } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { CarouselPlugin } from "@/components/home/ImageCarousel";
@@ -11,9 +11,9 @@ import "../../styles/LoginForm.css";
 
 /* ─── Static data ───────────────────────────────────────────────────────── */
 const ROLES = [
-  { id: "traveler", icon: "https://static.vecteezy.com/system/resources/thumbnails/080/828/020/small/annual-leave-vacation-illustration-featuring-employee-holiday-calendar-travel-planning-and-time-off-schedule-design-vector.jpg", label: "Traveler", sub: "Explore & discover" },
-  { id: "organizer", icon: "https://cdn-icons-png.magnific.com/256/6556/6556157.png", label: "Organizer", sub: "Plan & manage" },
-  { id: "guide", icon: "https://static.vecteezy.com/system/resources/previews/048/414/244/non_2x/tour-guide-icon-against-transparent-background-generated-by-ai-free-png.png", label: "Guide", sub: "Lead adventures" },
+  { id: "traveler", icon: "https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=400&q=80", label: "Traveler", sub: "Explore & discover" },
+  { id: "organizer", icon: "https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=400&q=80", label: "Organizer", sub: "Plan & manage" },
+  { id: "guide", icon: "https://images.unsplash.com/photo-1501555088652-021faa106b9b?auto=format&fit=crop&w=400&q=80", label: "Guide", sub: "Lead adventures" },
 ];
 
 const TRAVEL_STYLES = ["Adventure", "Backpacking", "Leisure", "Budget", "Luxury"];
@@ -59,17 +59,28 @@ interface FormInputs {
 /* ─── Sub-components ────────────────────────────────────────────────────── */
 
 /** Labelled icon input */
-const InputField: React.FC<{
+function InputField<K extends keyof FormInputs>({
+  label,
+  icon,
+  field,
+  type = "text",
+  placeholder,
+  error,
+  register,
+  rules,
+  eyeToggle,
+}: {
   label: string;
   icon: React.ReactNode;
-  field: keyof FormInputs;
+  field: K;
   type?: string;
   placeholder?: string;
   error?: string;
-  register: any;
-  rules?: any;
+  register: UseFormRegister<FormInputs>;
+  rules?: RegisterOptions<FormInputs, K>;
   eyeToggle?: { show: boolean; onToggle: () => void };
-}> = ({ label, icon, field, type = "text", placeholder, error, register, rules, eyeToggle }) => (
+}) {
+  return (
   <div style={{ marginBottom: 14 }}>
     <label style={{
       display: "block", fontSize: 10, fontWeight: 700, color: "#8DD4A0",
@@ -92,6 +103,7 @@ const InputField: React.FC<{
       />
       {eyeToggle && (
         <button type="button" onClick={eyeToggle.onToggle}
+          aria-label={eyeToggle.show ? `Hide ${label}` : `Show ${label}`}
           style={{
             position: "absolute", right: 13, top: "50%", transform: "translateY(-50%)",
             background: "none", border: "none", cursor: "pointer",
@@ -103,7 +115,8 @@ const InputField: React.FC<{
     </div>
     {error && <p style={{ color: "#E05252", fontSize: 11, margin: "4px 0 0", fontWeight: 500 }}>⚠ {error}</p>}
   </div>
-);
+  );
+}
 
 /** Range slider with live readout */
 const RangeSlider: React.FC<{
@@ -169,13 +182,35 @@ const LoginForm: React.FC = () => {
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    if (params.get("error") === "google_auth_failed")
+    const err = params.get("error");
+    if (err === "google_auth_failed" || err === "missing_oauth_code" || err === "invalid_oauth_state") {
       setApiErr("Google authentication failed. Please try again.");
+    }
   }, [location]);
 
-  /* Reset step/role when toggling mode */
+  const getSafeRedirect = (userRole?: string) => {
+    const params = new URLSearchParams(location.search);
+    const redirect = params.get("redirect");
+    if (redirect && redirect.startsWith("/") && !redirect.startsWith("//")) {
+      return redirect;
+    }
+    return userRole === "organizer" || userRole === "guide" ? "/dashboard" : "/explore";
+  };
+
+  /* Reset step/role/metrics when toggling mode */
   const switchMode = (m: "SignIn" | "SignUp") => {
-    setMode(m); setStep(1); setApiErr(""); reset();
+    setMode(m);
+    setStep(1);
+    setRole("traveler");
+    setBudget(25000);
+    setTrips(10);
+    setTourists(100);
+    setTeamSize(5);
+    setAvail([]);
+    setShowPw(false);
+    setShowCPw(false);
+    setApiErr("");
+    reset();
   };
 
   /* Toggle array helpers */
@@ -198,12 +233,9 @@ const LoginForm: React.FC = () => {
             password: data.password,
             name: data.name,
             role: role,
-            companyName: data.companyName,
-            // gstNumber: data.gstNumber
           });
 
-          if (response.status === 200) {
-            // Save token to localStorage so step 2 requests won't be unauthorized!
+          if (response.status >= 200 && response.status < 300) {
             if (response.data.token) {
               localStorage.setItem("jwt_token", response.data.token);
             }
@@ -217,16 +249,20 @@ const LoginForm: React.FC = () => {
             password: data.password
           });
 
-          if (response.status === 200) {
-            // Save token to localStorage
+          if (response.status >= 200 && response.status < 300) {
             if (response.data.token) {
               localStorage.setItem("jwt_token", response.data.token);
             }
             const loggedInUser = await checkAuth();
-            if (loggedInUser && loggedInUser.onboardingProgress !== undefined && loggedInUser.onboardingProgress < 100) {
-              navigate("/onboarding");
+            if (
+              loggedInUser &&
+              !loggedInUser.onboardingDismissed &&
+              loggedInUser.onboardingProgress !== undefined &&
+              loggedInUser.onboardingProgress < 100
+            ) {
+              navigate("/onboarding", { replace: true });
             } else {
-              navigate("/explore");
+              navigate(getSafeRedirect(loggedInUser?.role), { replace: true });
             }
           }
         }
@@ -246,10 +282,12 @@ const LoginForm: React.FC = () => {
           tags: data.tags, statesCovered: data.statesCovered,
           languagesSpoken: data.languagesSpoken,
         });
-        navigate("/explore");
+        const updated = await checkAuth();
+        navigate(getSafeRedirect(updated?.role || role), { replace: true });
       }
-    } catch (err: any) {
-      setApiErr(err.response?.data?.error || "Something went wrong. Please try again.");
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      setApiErr(axiosErr.response?.data?.error || "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -260,8 +298,12 @@ const LoginForm: React.FC = () => {
     setLoading(true);
     try {
       await httpClient.put("/api/user/profile/update", { step, isSkipped: true });
-      if (step === 2) setStep(3);
-      else navigate("/explore");
+      if (step === 2) {
+        setStep(3);
+      } else {
+        const updated = await checkAuth();
+        navigate(getSafeRedirect(updated?.role || role), { replace: true });
+      }
     } catch {
       setApiErr("Could not save skip state.");
     } finally {
@@ -467,9 +509,13 @@ const LoginForm: React.FC = () => {
 
                 {/* Password */}
                 <InputField label="Password" icon={<FaLock size={13} />} field="password"
-                  placeholder="Minimum 8 characters" error={errors.password?.message}
+                  placeholder={mode === "SignUp" ? "Minimum 8 characters" : "Enter your password"} error={errors.password?.message}
                   register={register}
-                  rules={{ required: "Password is required", minLength: { value: 8, message: "At least 8 characters" } }}
+                  rules={
+                    mode === "SignUp"
+                      ? { required: "Password is required", minLength: { value: 8, message: "At least 8 characters" } }
+                      : { required: "Password is required" }
+                  }
                   eyeToggle={{ show: showPw, onToggle: () => setShowPw(p => !p) }} />
 
                 {/* Confirm password (sign-up only) */}
@@ -477,7 +523,7 @@ const LoginForm: React.FC = () => {
                   <InputField label="Confirm Password" icon={<FaLock size={13} />} field="confirmPassword"
                     placeholder="Re-enter password" error={errors.confirmPassword?.message}
                     register={register}
-                    rules={{ validate: (v: string) => v === getValues("password") || "Passwords do not match" }}
+                    rules={{ validate: (v) => v === getValues("password") || "Passwords do not match" }}
                     eyeToggle={{ show: showCPw, onToggle: () => setShowCPw(p => !p) }} />
                 )}
 
@@ -575,9 +621,8 @@ const LoginForm: React.FC = () => {
                   <button type="button" className="adv-btn-social adv-btn-google" onClick={handleGoogle}>
                     <FcGoogle size={17} /> Google
                   </button>
-                  <button type="button" className="adv-btn-social adv-btn-apple"
-                    onClick={() => setApiErr("Apple Sign-In coming soon.")}>
-                    <FaApple size={17} /> Apple
+                  <button type="button" className="adv-btn-social adv-btn-apple" disabled title="Apple Sign-In coming soon" style={{ opacity: 0.45, cursor: "not-allowed" }}>
+                    <FaApple size={17} /> Apple (Soon)
                   </button>
                 </div>
 
@@ -722,14 +767,6 @@ const LoginForm: React.FC = () => {
                     {loading ? "Saving…" : "Next: Preferences →"}
                   </button>
                 </div>
-                <button type="button" onClick={() => setStep(1)}
-                  style={{
-                    display: "block", margin: "10px auto 0", background: "none",
-                    border: "none", color: "rgba(141,212,160,0.35)", fontSize: 11,
-                    cursor: "pointer", fontWeight: 500
-                  }}>
-                  ← Back to Credentials
-                </button>
               </>
             )}
 
@@ -884,7 +921,7 @@ const LoginForm: React.FC = () => {
             fontSize: 10, color: "rgba(141,212,160,0.2)", textAlign: "center",
             marginTop: 24, fontWeight: 500, letterSpacing: .4
           }}>
-            🔒 Secured & encrypted · Adventurer © 2026
+            🔒 Secured & encrypted · Adventurer © {new Date().getFullYear()}
           </p>
         </div>
         {/* /RIGHT PANEL */}

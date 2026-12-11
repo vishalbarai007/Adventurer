@@ -32,6 +32,7 @@ const StatCard: React.FC<{
 
   useEffect(() => {
     if (!ref.current) return;
+    let tween: gsap.core.Tween | null = null;
 
     const trigger = ScrollTrigger.create({
       trigger: ref.current,
@@ -41,7 +42,7 @@ const StatCard: React.FC<{
         hasAnimated.current = true;
 
         const obj = { val: 0 };
-        gsap.to(obj, {
+        tween = gsap.to(obj, {
           val: value,
           duration: 2,
           delay: index * 0.15,
@@ -51,7 +52,10 @@ const StatCard: React.FC<{
       },
     });
 
-    return () => trigger.kill();
+    return () => {
+      trigger.kill();
+      tween?.kill();
+    };
   }, [value, index]);
 
   return (

@@ -22,9 +22,9 @@ const G = {
 
 const ResetPasswordPage: React.FC = () => {
   useSEO({
-    title: 'Reset Password | Adventurer',
+    title: 'Reset Password',
     description: 'Set a new password for your Adventurer account.',
-    noindex: true // Do not index this page
+    noindex: true
   });
 
   const [password, setPassword] = useState("");
@@ -82,8 +82,9 @@ const ResetPasswordPage: React.FC = () => {
         password,
       });
       setSuccess(true);
-    } catch (err: any) {
-      setError(err.response?.data?.error || "Failed to reset password. Please try requesting a new link.");
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { error?: string } } };
+      setError(apiErr.response?.data?.error || "Failed to reset password. Please try requesting a new link.");
     } finally {
       setLoading(false);
     }
@@ -92,14 +93,13 @@ const ResetPasswordPage: React.FC = () => {
   return (
     <div
       style={{
-        height: "100vh",
+        minHeight: "100vh",
         width: "100%",
         background: `linear-gradient(155deg, ${G.g900} 0%, ${G.g700} 50%, ${G.g600} 100%)`,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         padding: "24px 16px",
-        overflow: "hidden",
       }}
     >
       <div
@@ -164,6 +164,7 @@ const ResetPasswordPage: React.FC = () => {
               {/* New Password */}
               <div style={{ marginBottom: 20 }}>
                 <label
+                  htmlFor="reset-new-password"
                   style={{
                     display: "block",
                     fontSize: 10,
@@ -178,6 +179,7 @@ const ResetPasswordPage: React.FC = () => {
                 </label>
                 <div style={{ position: "relative" }}>
                   <span
+                    aria-hidden="true"
                     style={{
                       position: "absolute",
                       left: 14,
@@ -191,6 +193,7 @@ const ResetPasswordPage: React.FC = () => {
                     <FaLock />
                   </span>
                   <input
+                    id="reset-new-password"
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     value={password}
@@ -207,10 +210,12 @@ const ResetPasswordPage: React.FC = () => {
                       transition: "border-color .2s",
                     }}
                     required
+                    minLength={8}
                     disabled={!token || !email}
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? "Hide new password" : "Show new password"}
                     onClick={() => setShowPassword(!showPassword)}
                     style={{
                       position: "absolute",
@@ -233,6 +238,7 @@ const ResetPasswordPage: React.FC = () => {
               {/* Confirm Password */}
               <div style={{ marginBottom: 28 }}>
                 <label
+                  htmlFor="reset-confirm-password"
                   style={{
                     display: "block",
                     fontSize: 10,
@@ -247,6 +253,7 @@ const ResetPasswordPage: React.FC = () => {
                 </label>
                 <div style={{ position: "relative" }}>
                   <span
+                    aria-hidden="true"
                     style={{
                       position: "absolute",
                       left: 14,
@@ -260,6 +267,7 @@ const ResetPasswordPage: React.FC = () => {
                     <FaLock />
                   </span>
                   <input
+                    id="reset-confirm-password"
                     type={showConfirmPassword ? "text" : "password"}
                     placeholder="••••••••"
                     value={confirmPassword}
@@ -276,10 +284,12 @@ const ResetPasswordPage: React.FC = () => {
                       transition: "border-color .2s",
                     }}
                     required
+                    minLength={8}
                     disabled={!token || !email}
                   />
                   <button
                     type="button"
+                    aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     style={{
                       position: "absolute",

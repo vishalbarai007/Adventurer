@@ -1,97 +1,80 @@
-import { lazy, Suspense, useState, useEffect } from "react"
-import { useBackgroundStore } from "@/contexts/background-store"
-// import GoogleTranslate from "@/components/common/LanguageSwitcher"
-import LargeSuccessLoader from "@/components/common/Loader"
+import { lazy, Suspense, useState } from "react";
+import { useBackgroundStore } from "@/contexts/background-store";
+import LargeSuccessLoader from "@/components/common/Loader";
+import { useSEO } from "@/hooks/useSEO";
 
-// Lazy loading components
-const PostHeader = lazy(() => import("@/components/post-login/timeline/Header"))
+const PostHeader = lazy(() => import("@/components/post-login/timeline/Header"));
 const ProfileCards = lazy(() =>
   import("@/components/post-login/timeline/ProfileCards").then((module) => ({
     default: module.ProfileCards,
-  })),
-)
-const Suggestions = lazy(() => import("@/components/post-login/timeline/Suggestions"))
+  }))
+);
+const Suggestions = lazy(() => import("@/components/post-login/timeline/Suggestions"));
 const Posts = lazy(() =>
   import("@/components/post-login/timeline/Posts").then((module) => ({
     default: module.Posts,
-  })),
-)
+  }))
+);
 const CreatePostButton = lazy(() =>
   import("@/components/post-login/timeline/Posts").then((module) => ({
     default: module.CreatePostButton,
-  })),
-)
+  }))
+);
 
 export default function PostLoginPage() {
-  const { currentBackground } = useBackgroundStore()
-  const [rightSidebarOpen, setRightSidebarOpen] = useState(false)
+  useSEO({
+    title: "Explore Feed",
+    description: "Discover community trek posts, stories, and adventure recommendations.",
+  });
 
-  useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const token = urlParams.get('token');
-    if (token) {
-      localStorage.setItem('jwt_token', token);
-      // Clean up the URL
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-  }, []);
+  const { currentBackground } = useBackgroundStore();
+  const [rightSidebarOpen, setRightSidebarOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
 
   return (
     <div
-      className="relative flex h-screen w-full overflow-hidden bg-[#e2e4e6]"
+      className="relative flex h-full min-h-screen w-full overflow-hidden bg-[#e2e4e6] dark:bg-[#0c130e]"
       style={{
-        backgroundImage: `url('${currentBackground}')`,
+        backgroundImage: currentBackground ? `url('${currentBackground}')` : undefined,
         backgroundSize: "cover",
         backgroundRepeat: "no-repeat",
         backgroundPosition: "center",
       }}
     >
-      {/* Google Translate */}
-      {/* <div className="absolute top-4 right-16 z-50">
-        <GoogleTranslate />
-      </div> */}
-
-
-
       {/* Right Sidebar (overlay, toggleable) */}
-      <Suspense fallback={<div><LargeSuccessLoader /></div>}>
+      <Suspense fallback={null}>
         <Suggestions
           isOpen={rightSidebarOpen}
-          onToggle={() => setRightSidebarOpen(!rightSidebarOpen)}
+          onToggle={() => setRightSidebarOpen((prev) => !prev)}
         />
       </Suspense>
 
-      {/* Main Content — takes full width, locked to 100vh */}
+      {/* Main Content */}
       <div className="flex h-full w-full flex-col">
-        {/* Header — fixed at top, never scrolls */}
         <div className="flex-shrink-0">
           <Suspense fallback={<div className="p-8"><LargeSuccessLoader /></div>}>
-            <PostHeader />
+            <PostHeader onSearchChange={setSearchQuery} />
           </Suspense>
         </div>
 
-        {/* Stories section — pinned below header, never scrolls */}
-
-        {/* Feed section — only this scrolls */}
         <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-4">
-          {/* Stories section — pinned below header, never scrolls */}
           <div className="flex-shrink-0 border-b border-[#012c18]/10">
             <Suspense fallback={<div className="p-4"><LargeSuccessLoader /></div>}>
               <ProfileCards />
             </Suspense>
           </div>
 
-          {/* <h2 className="text-xl font-semibold mb-4 text-[#012c18]">Your Feed</h2> */}
           <Suspense fallback={<div><LargeSuccessLoader /></div>}>
-            <Posts />
+            <Posts searchQuery={searchQuery} refreshKey={refreshKey} />
           </Suspense>
         </div>
       </div>
 
       {/* Create Post FAB */}
-      <Suspense fallback={<div></div>}>
-        <CreatePostButton />
+      <Suspense fallback={null}>
+        <CreatePostButton onPostCreated={() => setRefreshKey((k) => k + 1)} />
       </Suspense>
     </div>
-  )
+  );
 }

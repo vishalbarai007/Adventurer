@@ -8,7 +8,11 @@ Allow: /blogs
 Allow: /destinations
 Allow: /tips
 
-# Disallow private user workspace & post-login routes
+# Disallow private user workspace, auth & post-login routes
+Disallow: /login
+Disallow: /onboarding
+Disallow: /forgot-password
+Disallow: /reset-password
 Disallow: /explore
 Disallow: /map
 Disallow: /assistant

@@ -1,6 +1,6 @@
 "use client";
 import { cn } from "@/lib/utils";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useState, useEffect } from "react";
 
 const CheckIcon = ({ className }: { className?: string }) => {
@@ -103,7 +103,7 @@ export const MultiStepLoader = ({
   const [currentState, setCurrentState] = useState(0);
 
   useEffect(() => {
-    if (!loading) {
+    if (!loading || loadingStates.length === 0) {
       setCurrentState(0);
       return;
     }

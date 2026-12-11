@@ -18,7 +18,7 @@ import useSEO from "@/hooks/useSEO";
 
 const Seasonal_destinations = () => {
   useSEO({
-    title: 'Seasonal Trekking Destinations | Adventurer',
+    title: 'Seasonal Trekking Destinations',
     description: 'Find seasonal trekking recommendations, deals on guides, category-wise trails, and top destinations worldwide.',
     keywords: 'seasonal destinations, trek routes, category trails, trekking coupons'
   });

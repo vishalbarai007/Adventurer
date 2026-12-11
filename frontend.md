@@ -1,42 +1,41 @@
 # Frontend Architecture - Adventurer
-## 🏗️ Technology Stack
-- **Core:** React 18, Vite (for ultra-fast HMR and bundling), TypeScript
-- **State Management:** Zustand, React Context API (e.g., `LocationProvider`)
-- **Styling:** Tailwind CSS, custom custom-scrollbar CSS.
-- **Animations:** Framer Motion (for chat & complex UI transitions), AOS (Animate on Scroll)
-- **UI Components:** Shadcn/ui, Radix UI Primitives (Accessible UI patterns), React-Icons, Tabler Icons, Lucide React
-- **Routing:** React Router DOM (v6)
-- **Maps:** React Leaflet
-- **Data Fetching:** Axios, Firebase Web SDK (v10+)
-## 📂 Directory Structure
+
+## Technology Stack
+
+- **Core:** React 18, Vite 5, TypeScript 5
+- **State Management:** React Context API (`AuthContext`, `ThemeContext`, `LocationContext`), Zustand
+- **Styling:** Tailwind CSS 3, CSS custom properties, `custom-scrollbar.css`
+- **Animations:** Framer Motion, GSAP (`ScrollTrigger`), AOS
+- **UI Components:** Shadcn/ui, Radix UI Primitives, Lucide React, React Icons, Tabler Icons
+- **Routing:** React Router DOM v6 (`BrowserRouter`, lazy-loaded pages, `PostLoginLayout` & `ProtectedRoute` guards)
+- **Maps:** React Leaflet + Leaflet
+- **Data Fetching & Realtime:** Centralized Axios `httpClient` (`services/httpClient.ts`) + Firebase Web SDK (`firebaseConfig.ts`) for 1:1 Firestore chat
+
+## Directory Structure
+
 ```text
 frontend/
-├── .env                 # Firebase Client Credentials (API Key, Project ID, etc.)
+├── .env.example          # Required VITE_* environment variables
+├── public/               # Static assets, manifest.json, robots.txt, sitemap.xml, placeholder.svg
 ├── src/
-│   ├── firebaseConfig.ts # Firebase Initialization and Exported DB handles
-│   ├── assets/          # Static assets like images and brand logos
-│   ├── components/      
-│   │   ├── features/    # Complex widgets (e.g., ChatBot, Infinite Moving Cards, Embla Carousel)
-│   │   └── ui/          # Granular, reusable atomic UI components (Buttons, Dialogs, Cards, Inputs)
-│   ├── hooks/           # Custom React hooks (e.g., useCurrentLocation)
-│   ├── pages/           # Route-level views (Dashboard, ChatPage, Profile, TrekDetails)
-│   ├── services/        # Centralized HTTP Clients
-│   ├── styles/          # Global styles (index.css, custom-scrollbar.css)
-│   ├── App.tsx          # Defines Context providers and lazy-loads all routes inside <Suspense>
-│   └── main.tsx         # React DOM mount point
-├── package.json         # Project dependencies and script commands
-├── tailwind.config.js   # Custom theming and variants for Tailwind
-└── vite.config.ts       # Vite builder configuration
+│   ├── firebaseConfig.ts # Firebase Web SDK initialization & configuration guard
+│   ├── components/       # Organized by domain (about, auth, blog, chat, common, contact, destinations, home, parallax, post-login, profile, ui)
+│   ├── contexts/         # AuthContext, ThemeContext
+│   ├── data/             # Destination category JSON datasets & seasonal data
+│   ├── hooks/            # useSEO, useAOS, useParallaxEffect, etc.
+│   ├── pages/            # Route-level pages (lazy-loaded in App.tsx)
+│   ├── services/         # httpClient, authService
+│   ├── styles/           # index.css, custom-scrollbar.css, footer.css, LoginForm.css
+│   ├── types/            # Shared TypeScript interfaces (auth, posts, schema)
+│   ├── App.tsx           # Providers, routes, and lazy LocationContext
+│   └── main.tsx          # React DOM entry point
+├── package.json
+├── tailwind.config.js
+└── vite.config.ts
 ```
-## 🚀 Architectural Design Patterns
-### 1. Code Splitting & Lazy Loading
-The `App.tsx` actively uses `React.lazy()` for all route views (e.g. `const BusinessDashboard = lazy(() => import("./pages/BusinessDashboard"));`). This limits the initial JS payload, reducing loading times significantly.
 
-### 2. Real-Time Data Synchronization
-The application utilizes **Firestore Real-time Listeners** (`onSnapshot`) for the 1:1 Chat system. This ensures that UI updates (like new messages) occur instantly across clients without requiring manual polling or page refreshes.
+## Key Patterns
 
-### 3. Contextual State & Geolocation
-Global state regarding the user’s real-time geographic location is maintained via a `LocationContext`. The system uses browser geolocation to power the "Nearby Places" tagging feature during post creation, interfacing with the backend `locationRecc.py`.
-
-### 4. Premium Animation Orchestration
-Using `framer-motion`, the chat system implements high-fidelity spring physics for message bubbles. The `AnimatePresence` wrapper ensures smooth entry/exit transitions, providing a native-app feel for web interactions.
+- **Authentication & Guards:** `AuthContext` exchanges one-time OAuth codes (`?oauth_code=`), checks `/me`, and backs `ProtectedRoute` and `PostLoginLayout`, redirecting unauthenticated visitors to `/login?redirect=...`.
+- **Lazy Geolocation:** `LocationContext` (`useUserLocation`) requests browser geolocation on demand when map/nearby views mount rather than prompting on the initial landing screen.
+- **Realtime Chat:** `ChatPage` uses Firestore `onSnapshot` filtered by `where("participants", "array-contains", user.id)` so users only read conversations they belong to.

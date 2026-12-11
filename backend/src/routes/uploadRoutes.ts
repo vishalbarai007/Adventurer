@@ -1,61 +1,74 @@
-import express from "express";
-import multer from "multer";
+import express, { Response } from 'express';
+import multer from 'multer';
 import * as fs from 'fs';
-import cloudinary from "../config/cloudinary";
+import cloudinary from '../config/cloudinary';
+import { authenticateToken, AuthRequest } from '../middleware/auth';
 
 const router = express.Router();
 
-// Save files temporarily to 'uploads/' directory with 50MB limit
-const upload = multer({ 
-  dest: "uploads/",
-  limits: { fileSize: 50 * 1024 * 1024 } // 50 MB
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+]);
+
+// Save files temporarily to 'uploads/' directory with 50MB limit and MIME allowlist
+const upload = multer({
+  dest: 'uploads/',
+  limits: { fileSize: 50 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (ALLOWED_MIME_TYPES.has(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Unsupported file type. Only JPEG, PNG, WebP, GIF, MP4, WebM, and MOV are allowed.'));
+    }
+  },
 });
 
-// Accept a single file under the field name 'file'
-router.post("/", upload.single("file"), async (req, res) => {
+// Require authentication before accepting uploads
+router.post('/', authenticateToken, upload.single('file'), async (req: AuthRequest, res: Response) => {
   if (!req.file) {
-    return res.status(400).json({ error: "No file provided" });
+    return res.status(400).json({ error: 'No file provided' });
   }
 
   try {
     let result: any;
-    let optimizedUrl = "";
+    let optimizedUrl = '';
 
-    // Check if the file is a video by inspecting its mimetype
-    if (req.file.mimetype.startsWith("video/")) {
-      // Use upload_large for videos (supports chunking)
+    if (req.file.mimetype.startsWith('video/')) {
       result = await cloudinary.uploader.upload_large(req.file.path, {
-        resource_type: "video",
-        chunk_size: 6000000, // 6MB chunks
-        folder: "adventurer_videos",
+        resource_type: 'video',
+        chunk_size: 6000000,
+        folder: 'adventurer_videos',
       });
-      // Optimize video delivery
       optimizedUrl = result.secure_url.replace('/upload/', '/upload/q_auto/');
     } else {
-      // Standard upload for images
       result = await cloudinary.uploader.upload(req.file.path, {
-        resource_type: "image",
-        folder: "adventurer_images",
+        resource_type: 'image',
+        folder: 'adventurer_images',
       });
-      // Optimize image delivery (quality auto, format auto)
       optimizedUrl = result.secure_url.replace('/upload/', '/upload/q_auto,f_auto/');
     }
 
-    // Delete the temporary file from our local server
-    fs.unlinkSync(req.file.path);
+    if (fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
 
-    // Return the optimized secure URL to the frontend
-    res.json({
+    return res.json({
       url: optimizedUrl,
       public_id: result.public_id,
-      resource_type: result.resource_type
+      resource_type: result.resource_type,
     });
   } catch (err) {
-    // Ensure we delete the file even if upload fails
     if (req.file && fs.existsSync(req.file.path)) {
       fs.unlinkSync(req.file.path);
     }
-    res.status(500).json({ error: "Cloudinary upload failed", details: err });
+    console.error('Cloudinary upload failed:', err);
+    return res.status(500).json({ error: 'Media upload failed. Please try again.' });
   }
 });
 

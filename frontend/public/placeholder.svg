@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#0f291c"/>
+  <path d="M80 230L165 125L225 195L265 150L325 230H80Z" fill="#1b4d32"/>
+  <circle cx="285" cy="88" r="24" fill="#d9a441" fill-opacity="0.75"/>
+  <text x="200" y="268" text-anchor="middle" fill="#8dd4a0" font-family="sans-serif" font-size="14" letter-spacing="2">ADVENTURER</text>
+</svg>

@@ -3,33 +3,36 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import createGlobe from "cobe";
 import { Link } from "react-router-dom";
+import { Bot, Compass, ShieldCheck, Users, MessageSquare } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const highlights = [
   {
-    icon: "",
+    icon: <Bot className="w-5 h-5 text-brand-gold" />,
     text: "AI-powered travel concierge at your fingertips",
   },
   {
-    icon: "",
+    icon: <Compass className="w-5 h-5 text-brand-gold" />,
     text: "150+ destinations, curated by real adventurers",
   },
   {
-    icon: "",
-    text: "Real-time safety alerts & emergency contacts",
+    icon: <ShieldCheck className="w-5 h-5 text-brand-gold" />,
+    text: "Escrow-protected bookings & emergency contact safety",
   },
   {
-    icon: "",
-    text: "Smart matching with compatible travel partners",
+    icon: <Users className="w-5 h-5 text-brand-gold" />,
+    text: "Verified local guides and trusted trek organizers",
   },
   {
-    icon: "",
-    text: "Community forums with 500+ active travelers",
+    icon: <MessageSquare className="w-5 h-5 text-brand-gold" />,
+    text: "Community feed & trail stories with active explorers",
   },
 ];
 
 const AppShowcase = () => {
+  const { authState } = useAuth();
   const sectionRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const airplaneRef = useRef<HTMLDivElement>(null);
@@ -76,16 +79,18 @@ const AppShowcase = () => {
     };
   }, []);
 
-  // Airplane orbit animation
+  // Airplane orbit animation with proper cleanup
   useEffect(() => {
-    if (airplaneRef.current) {
-      gsap.to(airplaneRef.current, {
-        rotation: 360,
-        duration: 10,
-        repeat: -1,
-        ease: "none",
-      });
-    }
+    if (!airplaneRef.current) return;
+    const tween = gsap.to(airplaneRef.current, {
+      rotation: 360,
+      duration: 10,
+      repeat: -1,
+      ease: "none",
+    });
+    return () => {
+      tween.kill();
+    };
   }, []);
 
   // GSAP scroll animations
@@ -191,7 +196,7 @@ const AppShowcase = () => {
 
             {/* CTA */}
             <Link
-              to="/login"
+              to={authState === "authenticated" ? "/explore" : "/login"}
               className="group inline-flex items-center gap-3 px-8 py-4 rounded-full transition-all duration-500 hover:shadow-lg hover:shadow-brand-gold/20"
               style={{
                 background: "linear-gradient(135deg, #ffaa1c, #ff7757)",
@@ -219,11 +224,10 @@ const AppShowcase = () => {
           {/* Right — Globe */}
           <div className="globe-container relative flex items-center justify-center">
             {/* Globe canvas */}
-            <div className="relative">
+            <div className="relative w-full max-w-[320px] sm:max-w-[420px] md:max-w-[500px] aspect-square mx-auto">
               <canvas
                 ref={canvasRef}
-                style={{ width: 500, height: 500 }}
-                className="max-w-full"
+                className="w-full h-full block"
               />
 
               {/* Airplane orbit */}

@@ -354,3 +354,8 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# Build artifacts & generated declaration files
+backend/src/**/*.d.ts
+backend/src/**/*.d.ts.map
+frontend/stats.html

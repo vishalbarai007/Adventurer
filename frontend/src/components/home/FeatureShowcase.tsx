@@ -117,7 +117,7 @@ const FeatureShowcase = () => {
   return (
     <section
       ref={sectionRef}
-      className="relative py-24 md:py-32"
+      className="relative py-24 md:py-32 overflow-hidden"
       style={{
         background: "linear-gradient(180deg, #000a05 0%, #011a0f 50%, #000a05 100%)",
       }}

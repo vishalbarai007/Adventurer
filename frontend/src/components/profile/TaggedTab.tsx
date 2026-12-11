@@ -11,14 +11,16 @@ const TaggedGrid = ({ taggedPosts }: TaggedGridProps) => {
     <div className={`grid grid-cols-3 md:grid-cols-4 gap-5 md:gap-4 pb-16 md:pb-4 px-0 md:px-4`}>
       {taggedPosts.length > 0 ? (
         taggedPosts.map((post) => (
-          <div key={post.id} className="relative aspect-square overflow-hidden">
+          <div key={post.id} className="group relative aspect-square overflow-hidden rounded-lg">
             <img 
               src={post.imageUrl || "/placeholder.svg"} 
-              alt={post.caption} 
-              className="w-full h-full object-cover" 
+              alt={post.caption || post.title || "Tagged post"} 
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
             />
-            <div className="absolute inset-0 bg-black bg-opacity-0 hover:bg-opacity-30 transition-all duration-300 flex items-center justify-center">
-              <div className="text-white text-xl font-bold opacity-0 hover:opacity-100">{post.title}</div>
+            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-300 flex items-center justify-center p-2 text-center">
+              <div className="text-white text-sm md:text-base font-bold opacity-0 group-hover:opacity-100 transition-opacity line-clamp-2">
+                {post.title || post.caption}
+              </div>
             </div>
           </div>
         ))

@@ -9,22 +9,22 @@ import useSEO from "@/hooks/useSEO";
 
 const ContactForm = () => {
   useSEO({
-    title: 'Contact Us | Adventurer',
+    title: 'Contact Us',
     description: 'Get in touch with the Adventurer support team. Have questions about trek bookings, guide listings, or payment escrows? We are here to help.',
     keywords: 'contact adventurer, support, tour guide help, trek booking issues'
   });
 
   return (
-    <div className="bg-[#112c1d] min-h-screen py-10 pb-0">
-      {/* <PreLoginMenuBar /> */}
+    <div className="bg-[#112c1d] min-h-screen pt-24 pb-0">
       <NavigationMenuDemo />
 
-      <div className="grid md:grid-cols-2 gap-10 max-w-5xl mx-auto p-6">
-        <ContactUsImage />
+      <div className="grid md:grid-cols-2 gap-10 max-w-5xl mx-auto p-6 pb-16 items-start">
+        <div className="space-y-8">
+          <ContactUsImage />
+          <ContactInfo />
+        </div>
         <ContactUsForm />
-        <ContactInfo />
       </div>
-      {/* Pass the color prop to the Footer */}
       <Footer color="#112c1d" />
     </div>
   );

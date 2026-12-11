@@ -12,7 +12,13 @@ const getAllCodeFiles = (dirPath: string, arrayOfFiles: string[] = []) => {
     if (fs.statSync(dirPath + "/" + file).isDirectory()) {
       arrayOfFiles = getAllCodeFiles(dirPath + "/" + file, arrayOfFiles);
     } else {
-      if (file.endsWith('.tsx') || file.endsWith('.ts')) {
+      if (
+        file.endsWith('.tsx') ||
+        file.endsWith('.ts') ||
+        file.endsWith('.json') ||
+        file.endsWith('.css') ||
+        file.endsWith('.html')
+      ) {
         arrayOfFiles.push(path.join(dirPath, "/", file));
       }
     }
@@ -88,11 +94,11 @@ const replaceAssets = async () => {
           const decoded = decodeURIComponent(filenameWithoutExt);
 
           if (mapping[filenameWithoutExt]) {
-            content = content.replace(match, mapping[filenameWithoutExt]);
+            content = content.replaceAll(match, mapping[filenameWithoutExt]);
             modified = true;
             totalReplacements++;
           } else if (mapping[decoded]) {
-            content = content.replace(match, mapping[decoded]);
+            content = content.replaceAll(match, mapping[decoded]);
             modified = true;
             totalReplacements++;
           } else {

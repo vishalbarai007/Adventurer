@@ -2,19 +2,20 @@ import { getDistance } from 'geolib';
 import { db } from '../config/firebase';
 
 export class LocationRecommender {
-  
   async getLocationFromIp(ipAddress: string) {
     try {
-      // Use node built-in fetch
-      const response = await fetch(`https://ipapi.co/${ipAddress}/json/`);
+      const response = await fetch(`https://ipapi.co/${encodeURIComponent(ipAddress)}/json/`);
       if (response.ok) {
         const data: any = await response.json();
         if (data.error) return null;
+        const lat = Number(data.latitude);
+        const lng = Number(data.longitude);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
         return {
-          latitude: parseFloat(data.latitude),
-          longitude: parseFloat(data.longitude),
+          latitude: lat,
+          longitude: lng,
           city: data.city,
-          region: data.region
+          region: data.region,
         };
       }
       return null;
@@ -29,15 +30,16 @@ export class LocationRecommender {
       const spotsRef = db.collection('Famous_Places');
       const snapshot = await spotsRef.get();
       const spots: any[] = [];
-      snapshot.forEach(doc => {
+      snapshot.forEach((doc) => {
         const data = doc.data();
+        const fallbackName = doc.id.replace(/([a-z])([A-Z])/g, '$1 $2');
         spots.push({
           id: doc.id,
-          name: data.Place_Name,
-          latitude: data.latitude,
-          longitude: data.longitude,
-          description: data.Description || '',
-          rating: data.rating || 0
+          name: data.Place_Name || data.name || fallbackName,
+          latitude: Number(data.latitude),
+          longitude: Number(data.longitude),
+          description: data.Description || data.description || '',
+          rating: Number(data.rating) || 0,
         });
       });
       return spots;
@@ -47,20 +49,22 @@ export class LocationRecommender {
     }
   }
 
-  async findNearbySpots(userLocation: { latitude: number, longitude: number }, maxDistanceKm: number = 20) {
+  async findNearbySpots(
+    userLocation: { latitude: number; longitude: number },
+    maxDistanceKm: number = 20
+  ) {
     const touristSpots = await this.getTouristSpots();
     let nearbySpots: any[] = [];
     const allSpotsWithDistance: any[] = [];
 
     for (const spot of touristSpots) {
-      if (!spot.latitude || !spot.longitude) continue;
+      if (!Number.isFinite(spot.latitude) || !Number.isFinite(spot.longitude)) continue;
 
-      // getDistance returns distance in meters
       const distanceMeters = getDistance(
         { latitude: userLocation.latitude, longitude: userLocation.longitude },
         { latitude: spot.latitude, longitude: spot.longitude }
       );
-      
+
       const distanceKm = Number((distanceMeters / 1000).toFixed(2));
       const spotWithDistance = { ...spot, distance: distanceKm };
       allSpotsWithDistance.push(spotWithDistance);
@@ -71,7 +75,6 @@ export class LocationRecommender {
     }
 
     if (nearbySpots.length === 0) {
-      console.log("No spots found within the specified range. Returning the top 5 closest spots.");
       allSpotsWithDistance.sort((a, b) => a.distance - b.distance);
       nearbySpots = allSpotsWithDistance.slice(0, 5);
     } else {

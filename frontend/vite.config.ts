@@ -12,9 +12,6 @@ export default defineConfig({
 	],
 
 	server: {
-		fs: {
-			strict: false, // Allow files outside root
-		},
 		// Proxy API requests to your local backend during development
 		proxy: {
 			"/api": {

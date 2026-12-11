@@ -52,7 +52,7 @@ const destinations = [
       "https://res.cloudinary.com/djk32h7rn/image/upload/q_auto,f_auto,w_600/v1778056869/adventurer_assets_migration/images/hariharfort_oybyue.jpg",
     title: "Harihar Fort",
     location: "Nashik, Maharashtra, India",
-    category: "Trekking",
+    category: "trekking",
     tall: false,
   },
 ];

@@ -1,7 +1,7 @@
 import { Router, Response, Request } from 'express';
 import { authenticateToken, AuthRequest } from '../middleware/auth';
 import { db, admin } from '../config/firebase';
-import { GuideBooking, GuideReview, UserDocument } from '../types/schema';
+import { GuideBooking, GuideReview } from '../types/schema';
 
 const router = Router();
 
@@ -32,7 +32,8 @@ router.post('/users/onboarding-progression', authenticateToken, async (req: Auth
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
-    const { role, onboardingProgress, travelerProfile, organizationProfile, guideProfile } = req.body;
+    const { onboardingProgress, isSkipped, travelerProfile, organizationProfile, guideProfile } =
+      req.body || {};
 
     const userRef = db.collection('users').doc(userId);
     const userDoc = await userRef.get();
@@ -41,39 +42,58 @@ router.post('/users/onboarding-progression', authenticateToken, async (req: Auth
       return res.status(404).json({ error: 'User not found' });
     }
 
-    const currentData = userDoc.data();
+    const currentData: any = userDoc.data();
+    // Always derive role from the database record — never trust req.body.role
+    const role = currentData?.role || 'traveler';
+
+    const clampedProgress =
+      typeof onboardingProgress === 'number' && Number.isFinite(onboardingProgress)
+        ? Math.min(100, Math.max(0, Math.round(onboardingProgress)))
+        : 100;
+
     const updateData: any = {
-      onboardingProgress: onboardingProgress ?? 100,
-      onboardingCompleted: (onboardingProgress ?? 100) === 100 ? true : false,
-      profileCompleted: (onboardingProgress ?? 100) === 100 ? true : false,
+      onboardingProgress: clampedProgress,
+      onboardingCompleted: clampedProgress === 100 && !isSkipped,
+      profileCompleted: clampedProgress === 100 && !isSkipped,
+      ...(isSkipped ? { onboardingDismissed: true } : {}),
+      last_updated: new Date().toISOString(),
     };
 
-    if (role === 'traveler') {
-      updateData.travelerProfile = {
-        ...(currentData?.travelerProfile || {}),
-        ...travelerProfile
-      };
-    } else if (role === 'organizer') {
-      updateData.organizationProfile = {
-        ...(currentData?.organizationProfile || {}),
-        ...organizationProfile,
-        isVerified: currentData?.organizationProfile?.isVerified ?? false
-      };
-    } else if (role === 'guide') {
-      updateData.guideProfile = {
-        ...(currentData?.guideProfile || {}),
-        ...guideProfile,
-        averageRating: currentData?.guideProfile?.averageRating ?? 0,
-        totalReviews: currentData?.guideProfile?.totalReviews ?? 0,
-        isActiveListing: guideProfile?.isActiveListing ?? true
-      };
+    if (!isSkipped) {
+      if (role === 'traveler' && travelerProfile && typeof travelerProfile === 'object') {
+        updateData.travelerProfile = {
+          ...(currentData?.travelerProfile || {}),
+          ...travelerProfile,
+        };
+      } else if (role === 'organizer' && organizationProfile && typeof organizationProfile === 'object') {
+        updateData.organizationProfile = {
+          ...(currentData?.organizationProfile || {}),
+          ...organizationProfile,
+          isVerified: currentData?.organizationProfile?.isVerified ?? false,
+        };
+      } else if (role === 'guide' && guideProfile && typeof guideProfile === 'object') {
+        updateData.guideProfile = {
+          ...(currentData?.guideProfile || {}),
+          ...guideProfile,
+          pricePerTrek: Math.max(
+            100,
+            Number(guideProfile.pricePerTrek) || currentData?.guideProfile?.pricePerTrek || 1000
+          ),
+          averageRating: currentData?.guideProfile?.averageRating ?? 0,
+          totalReviews: currentData?.guideProfile?.totalReviews ?? 0,
+          isActiveListing: guideProfile?.isActiveListing ?? true,
+        };
+      }
     }
 
     await userRef.update(updateData);
-    return res.status(200).json({ message: 'Onboarding progress updated successfully', onboardingProgress: updateData.onboardingProgress });
+    return res.status(200).json({
+      message: 'Onboarding progress updated successfully',
+      onboardingProgress: updateData.onboardingProgress,
+    });
   } catch (error: any) {
     console.error('Onboarding progression error:', error);
-    return res.status(500).json({ error: error.message });
+    return res.status(500).json({ error: 'Failed to update onboarding progress' });
   }
 });
 
@@ -83,9 +103,24 @@ router.post('/bookings/guide-reserve', authenticateToken, async (req: AuthReques
     const travelerId = req.user?.id;
     if (!travelerId) return res.status(401).json({ error: 'Unauthorized' });
 
-    const { guideId, trekLocation, bookingDate } = req.body;
+    const { guideId, trekLocation, bookingDate } = req.body || {};
     if (!guideId || !trekLocation || !bookingDate) {
-      return res.status(400).json({ error: 'Guide ID, trek location and booking date are required' });
+      return res
+        .status(400)
+        .json({ error: 'Guide ID, trek location and booking date are required' });
+    }
+
+    // Prevent self-booking to inflate ratings
+    if (guideId === travelerId) {
+      return res.status(400).json({ error: 'You cannot book yourself as a guide' });
+    }
+
+    // Validate bookingDate is a valid future/today date
+    const parsedDate = new Date(bookingDate);
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    if (Number.isNaN(parsedDate.getTime()) || parsedDate < todayStart) {
+      return res.status(400).json({ error: 'Booking date must be today or in the future' });
     }
 
     // Get traveler info
@@ -94,11 +129,21 @@ router.post('/bookings/guide-reserve', authenticateToken, async (req: AuthReques
     const travelerData = travelerDoc.data();
     const travelerName = travelerData?.name || 'Anonymous Traveler';
 
-    // Get guide info
+    // Get guide info and verify role & active listing
     const guideDoc = await db.collection('users').doc(guideId).get();
     if (!guideDoc.exists) return res.status(404).json({ error: 'Guide not found' });
-    const guideData = guideDoc.data();
+    const guideData: any = guideDoc.data();
+
+    if (guideData?.role !== 'guide' || !guideData?.guideProfile) {
+      return res.status(400).json({ error: 'Target user is not a registered guide' });
+    }
+    if (guideData.guideProfile.isActiveListing === false) {
+      return res.status(400).json({ error: 'This guide is currently not accepting bookings' });
+    }
+
     const guideName = guideData?.name || 'Local Guide';
+    // Derive escrow fee from guide's actual server-side price
+    const serverAmount = Math.max(100, Number(guideData.guideProfile.pricePerTrek) || 1000);
 
     const bookingRef = db.collection('guideBookings').doc();
     const bookingId = bookingRef.id;
@@ -109,17 +154,16 @@ router.post('/bookings/guide-reserve', authenticateToken, async (req: AuthReques
       travelerName,
       guideId,
       guideName,
-      trekLocation,
-      bookingDate,
-      amountPaid: 1000, // ₹1,000 held in escrow
+      trekLocation: String(trekLocation).trim().slice(0, 120),
+      bookingDate: String(bookingDate).trim(),
+      amountPaid: serverAmount,
       escrowStatus: 'Held',
       hasLeftReview: false,
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
     };
 
     await bookingRef.set(bookingData);
 
-    // Create activity log reference point
     const activityLog = {
       type: 'guide_booking',
       bookingId,
@@ -127,28 +171,26 @@ router.post('/bookings/guide-reserve', authenticateToken, async (req: AuthReques
       travelerName,
       guideId,
       guideName,
-      trekLocation,
-      bookingDate,
-      amountPaid: 1000,
+      trekLocation: bookingData.trekLocation,
+      bookingDate: bookingData.bookingDate,
+      amountPaid: serverAmount,
       escrowStatus: 'Held',
       hasLeftReview: false,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     };
 
-    // Update traveler's activity
     await db.collection('users').doc(travelerId).update({
-      activity: admin.firestore.FieldValue.arrayUnion(activityLog)
+      activity: admin.firestore.FieldValue.arrayUnion(activityLog),
     });
 
-    // Update guide's activity
     await db.collection('users').doc(guideId).update({
-      activity: admin.firestore.FieldValue.arrayUnion(activityLog)
+      activity: admin.firestore.FieldValue.arrayUnion(activityLog),
     });
 
-    return res.status(200).json(bookingData);
+    return res.status(201).json(bookingData);
   } catch (error: any) {
     console.error('Guide reservation error:', error);
-    return res.status(500).json({ error: error.message });
+    return res.status(500).json({ error: 'Failed to create guide reservation' });
   }
 });
 
@@ -158,7 +200,7 @@ router.post('/bookings/release-escrow', authenticateToken, async (req: AuthReque
     const userId = req.user?.id;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
-    const { bookingId } = req.body;
+    const { bookingId } = req.body || {};
     if (!bookingId) return res.status(400).json({ error: 'Booking ID is required' });
 
     const bookingRef = db.collection('guideBookings').doc(bookingId);
@@ -172,20 +214,19 @@ router.post('/bookings/release-escrow', authenticateToken, async (req: AuthReque
     }
 
     if (bookingData.escrowStatus !== 'Held') {
-      return res.status(400).json({ error: `Escrow status is already: ${bookingData.escrowStatus}` });
+      return res
+        .status(400)
+        .json({ error: `Escrow status is already: ${bookingData.escrowStatus}` });
     }
 
-    // Release escrow
     await bookingRef.update({ escrowStatus: 'Released' });
-
-    // Update status in both user activities
     await updateActivityBooking(bookingData.travelerId, bookingId, { escrowStatus: 'Released' });
     await updateActivityBooking(bookingData.guideId, bookingId, { escrowStatus: 'Released' });
 
     return res.status(200).json({ message: 'Escrow released successfully' });
   } catch (error: any) {
     console.error('Release escrow error:', error);
-    return res.status(500).json({ error: error.message });
+    return res.status(500).json({ error: 'Failed to release escrow' });
   }
 });
 
@@ -195,22 +236,28 @@ router.post('/reviews/submit', authenticateToken, async (req: AuthRequest, res: 
     const travelerId = req.user?.id;
     if (!travelerId) return res.status(401).json({ error: 'Unauthorized' });
 
-    const { guideId, ratings, reviewText } = req.body;
-    if (!guideId || !ratings || !reviewText) {
+    const { guideId, ratings, reviewText } = req.body || {};
+    if (!guideId || !ratings || typeof reviewText !== 'string' || !reviewText.trim()) {
       return res.status(400).json({ error: 'Guide ID, ratings, and review text are required' });
     }
 
     const { safety, womenSafety, languageClarity } = ratings;
     if (
-      typeof safety !== 'number' || safety < 1 || safety > 5 ||
-      typeof womenSafety !== 'number' || womenSafety < 1 || womenSafety > 5 ||
-      typeof languageClarity !== 'number' || languageClarity < 1 || languageClarity > 5
+      typeof safety !== 'number' ||
+      safety < 1 ||
+      safety > 5 ||
+      typeof womenSafety !== 'number' ||
+      womenSafety < 1 ||
+      womenSafety > 5 ||
+      typeof languageClarity !== 'number' ||
+      languageClarity < 1 ||
+      languageClarity > 5
     ) {
       return res.status(400).json({ error: 'Ratings must be numbers between 1 and 5' });
     }
 
-    // GATEKEEPER: check that a matching booking exists with escrowStatus === 'Released' and hasLeftReview === false
-    const bookingsSnapshot = await db.collection('guideBookings')
+    const bookingsSnapshot = await db
+      .collection('guideBookings')
       .where('travelerId', '==', travelerId)
       .where('guideId', '==', guideId)
       .where('escrowStatus', '==', 'Released')
@@ -220,18 +267,16 @@ router.post('/reviews/submit', authenticateToken, async (req: AuthRequest, res: 
 
     if (bookingsSnapshot.empty) {
       return res.status(403).json({
-        error: 'Anti-Fraud Gatekeeper: Review blocked. You must have a completed booking (Released escrow) with this guide and have not reviewed it yet.'
+        error:
+          'Anti-Fraud Gatekeeper: Review blocked. You must have a completed booking (Released escrow) with this guide and have not reviewed it yet.',
       });
     }
 
     const bookingDoc = bookingsSnapshot.docs[0];
     const bookingId = bookingDoc.id;
-    const bookingData = bookingDoc.data() as GuideBooking;
 
-    // Calculate overall rating
     const overall = parseFloat(((safety + womenSafety + languageClarity) / 3).toFixed(2));
 
-    // Get traveler info
     const travelerDoc = await db.collection('users').doc(travelerId).get();
     const travelerName = travelerDoc.data()?.name || 'Anonymous Traveler';
 
@@ -248,77 +293,89 @@ router.post('/reviews/submit', authenticateToken, async (req: AuthRequest, res: 
         safety,
         womenSafety,
         languageClarity,
-        overall
+        overall,
       },
-      reviewText,
-      createdAt: new Date().toISOString()
+      reviewText: reviewText.trim().slice(0, 1000),
+      createdAt: new Date().toISOString(),
     };
 
-    // Save review
     await reviewRef.set(reviewData);
-
-    // Update hasLeftReview in booking
     await bookingDoc.ref.update({ hasLeftReview: true });
-
-    // Update hasLeftReview in user activities
     await updateActivityBooking(travelerId, bookingId, { hasLeftReview: true });
     await updateActivityBooking(guideId, bookingId, { hasLeftReview: true });
 
-    // TRIGGERS guide's rating and reviews recalculation
-    const reviewsSnapshot = await db.collection('guideReviews').where('guideId', '==', guideId).get();
-    const allReviews = reviewsSnapshot.docs.map(doc => doc.data() as GuideReview);
+    const reviewsSnapshot = await db
+      .collection('guideReviews')
+      .where('guideId', '==', guideId)
+      .get();
+    const allReviews = reviewsSnapshot.docs.map((doc) => doc.data() as GuideReview);
     const totalReviews = allReviews.length;
-    const averageRating = totalReviews > 0
-      ? parseFloat((allReviews.reduce((sum, rev) => sum + rev.ratings.overall, 0) / totalReviews).toFixed(2))
-      : 0;
+    const averageRating =
+      totalReviews > 0
+        ? parseFloat(
+            (allReviews.reduce((sum, rev) => sum + rev.ratings.overall, 0) / totalReviews).toFixed(2)
+          )
+        : 0;
 
     await db.collection('users').doc(guideId).update({
       'guideProfile.averageRating': averageRating,
-      'guideProfile.totalReviews': totalReviews
+      'guideProfile.totalReviews': totalReviews,
     });
 
-    return res.status(200).json(reviewData);
+    return res.status(201).json(reviewData);
   } catch (error: any) {
     console.error('Review submit error:', error);
-    return res.status(500).json({ error: error.message });
+    return res.status(500).json({ error: 'Failed to submit review' });
   }
 });
 
-// 5. GET /api/guides (Filterable App Store grid search)
+// 5. GET /api/guides (Filterable marketplace search — SAFE PUBLIC PROJECTION ONLY)
 router.get('/guides', async (req: Request, res: Response) => {
   try {
     const { nativeLocation, language, maxPrice } = req.query;
 
-    let query: admin.firestore.Query = db.collection('users').where('role', '==', 'guide');
+    const snapshot = await db.collection('users').where('role', '==', 'guide').get();
 
-    const snapshot = await query.get();
-    let guides = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    // Whitelist safe public fields ONLY — never leak password, email, activity, or reset tokens
+    let guides = snapshot.docs
+      .map((doc) => {
+        const d: any = doc.data();
+        return {
+          id: doc.id,
+          uid: doc.id,
+          name: d.name || 'Local Guide',
+          role: 'guide' as const,
+          profile_picture: d.profile_picture || null,
+          guideProfile: d.guideProfile || null,
+        };
+      })
+      .filter((g) => g.guideProfile && g.guideProfile.isActiveListing !== false);
 
-    // In-memory filters for flexible substring/array checks
-    if (nativeLocation) {
-      const locFilter = (nativeLocation as string).toLowerCase();
-      guides = guides.filter((g: any) => g.guideProfile?.nativeLocation?.toLowerCase().includes(locFilter));
+    if (typeof nativeLocation === 'string' && nativeLocation.trim()) {
+      const locFilter = nativeLocation.trim().toLowerCase();
+      guides = guides.filter((g) =>
+        g.guideProfile?.nativeLocation?.toLowerCase().includes(locFilter)
+      );
     }
 
-    if (language) {
-      const langFilter = (language as string).toLowerCase();
-      guides = guides.filter((g: any) => 
+    if (typeof language === 'string' && language.trim()) {
+      const langFilter = language.trim().toLowerCase();
+      guides = guides.filter((g) =>
         g.guideProfile?.languagesSpoken?.some((l: string) => l.toLowerCase() === langFilter)
       );
     }
 
-    if (maxPrice) {
-      const priceFilter = parseFloat(maxPrice as string);
-      guides = guides.filter((g: any) => (g.guideProfile?.pricePerTrek ?? 0) <= priceFilter);
+    if (typeof maxPrice === 'string' && maxPrice.trim()) {
+      const priceFilter = parseFloat(maxPrice);
+      if (Number.isFinite(priceFilter) && priceFilter >= 0) {
+        guides = guides.filter((g) => (g.guideProfile?.pricePerTrek ?? 0) <= priceFilter);
+      }
     }
-
-    // Filter out guides without a listing profile setup
-    guides = guides.filter((g: any) => g.guideProfile);
 
     return res.status(200).json(guides);
   } catch (error: any) {
     console.error('Get guides error:', error);
-    return res.status(500).json({ error: error.message });
+    return res.status(500).json({ error: 'Failed to fetch guides' });
   }
 });
 
@@ -327,11 +384,11 @@ router.get('/guides/:id/reviews', async (req: Request, res: Response) => {
   try {
     const guideId = req.params.id;
     const snapshot = await db.collection('guideReviews').where('guideId', '==', guideId).get();
-    const reviews = snapshot.docs.map(doc => doc.data() as GuideReview);
+    const reviews = snapshot.docs.map((doc) => doc.data() as GuideReview);
     return res.status(200).json(reviews);
   } catch (error: any) {
     console.error('Get guide reviews error:', error);
-    return res.status(500).json({ error: error.message });
+    return res.status(500).json({ error: 'Failed to fetch guide reviews' });
   }
 });
 
@@ -342,9 +399,9 @@ router.post('/reviews/:id/reply', authenticateToken, async (req: AuthRequest, re
     if (!guideId) return res.status(401).json({ error: 'Unauthorized' });
 
     const reviewId = req.params.id as string;
-    const { replyText } = req.body;
+    const { replyText } = req.body || {};
 
-    if (!replyText || !replyText.trim()) {
+    if (typeof replyText !== 'string' || !replyText.trim()) {
       return res.status(400).json({ error: 'Reply text is required' });
     }
 
@@ -358,11 +415,12 @@ router.post('/reviews/:id/reply', authenticateToken, async (req: AuthRequest, re
       return res.status(403).json({ error: 'Only the assigned guide can reply to this review' });
     }
 
-    await reviewRef.update({ replyText: replyText.trim() });
-    return res.status(200).json({ message: 'Reply posted successfully', replyText: replyText.trim() });
+    const sanitizedReply = replyText.trim().slice(0, 1000);
+    await reviewRef.update({ replyText: sanitizedReply });
+    return res.status(200).json({ message: 'Reply posted successfully', replyText: sanitizedReply });
   } catch (error: any) {
     console.error('Reply post error:', error);
-    return res.status(500).json({ error: error.message });
+    return res.status(500).json({ error: 'Failed to post reply' });
   }
 });
 

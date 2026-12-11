@@ -1,8 +1,6 @@
-import React, { useState } from "react";
-import axios from "axios";
+import React, { useEffect, useRef, useState } from "react";
 import { FiSend, FiCheckCircle, FiAlertCircle } from "react-icons/fi";
-
-import { API_BASE_URL } from "@/services/httpClient";
+import httpClient from "@/services/httpClient";
 
 interface FormData {
   name: string;
@@ -25,6 +23,13 @@ const ContactFormFooter: React.FC = () => {
 
   const [status, setStatus] = useState<SubmitStatus>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
+  }, []);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -35,25 +40,24 @@ const ContactFormFooter: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
     setStatus("loading");
     setErrorMessage("");
 
     try {
-      await axios.post(`${API_BASE_URL}/api/user-query`, formData, {
-        withCredentials: true,
-      });
+      await httpClient.post("/api/user-query", formData);
 
       setStatus("success");
       setFormData({ name: "", email: "", location: "", contact: "", message: "" });
 
-      // Reset status after 4 seconds
-      setTimeout(() => setStatus("idle"), 4000);
-    } catch (error: any) {
+      resetTimerRef.current = setTimeout(() => setStatus("idle"), 4000);
+    } catch (error: unknown) {
+      const apiErr = error as { response?: { data?: { error?: string } } };
       setStatus("error");
       setErrorMessage(
-        error.response?.data?.error || "Something went wrong. Please try again."
+        apiErr.response?.data?.error || "Something went wrong. Please try again."
       );
-      setTimeout(() => setStatus("idle"), 4000);
+      resetTimerRef.current = setTimeout(() => setStatus("idle"), 4000);
     }
   };
 
@@ -73,6 +77,7 @@ const ContactFormFooter: React.FC = () => {
               type="text"
               id="footer-name"
               name="name"
+              aria-label="Your Name"
               value={formData.name}
               onChange={handleChange}
               placeholder="Your Name *"
@@ -86,6 +91,7 @@ const ContactFormFooter: React.FC = () => {
               type="email"
               id="footer-email"
               name="email"
+              aria-label="Email Address"
               value={formData.email}
               onChange={handleChange}
               placeholder="Email Address *"
@@ -102,6 +108,7 @@ const ContactFormFooter: React.FC = () => {
               type="text"
               id="footer-location"
               name="location"
+              aria-label="Your Location"
               value={formData.location}
               onChange={handleChange}
               placeholder="Your Location"
@@ -114,6 +121,7 @@ const ContactFormFooter: React.FC = () => {
               type="tel"
               id="footer-contact"
               name="contact"
+              aria-label="Phone Number"
               value={formData.contact}
               onChange={handleChange}
               placeholder="Phone Number"
@@ -127,6 +135,7 @@ const ContactFormFooter: React.FC = () => {
           <textarea
             id="footer-message"
             name="message"
+            aria-label="Your Message"
             value={formData.message}
             onChange={handleChange}
             placeholder="Your Message *"

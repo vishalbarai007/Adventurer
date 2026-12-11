@@ -16,7 +16,7 @@ export const getSeason = (): "winter" | "monsoon" | "summer" => {
 
 export const seasonalSuggestions: Record<string, SuggestionItem[]> = {
   winter: [
-    { id: "w1", name: "Nashik", tag: "Vineyards & Cold Breeze", image: "https://res.cloudinary.com/djk32h7rn/image/upload/v1782143715/kalu_20waterfall_sltgkx.jpg", type: "destination" },
+    { id: "w1", name: "Nashik", tag: "Vineyards & Cold Breeze", image: "https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?auto=format&fit=crop&w=800&q=80", type: "destination" },
     { id: "w2", name: "Mahabaleshwar", tag: "Strawberry Picking", image: "https://res.cloudinary.com/djk32h7rn/image/upload/v1778056300/adventurer_assets_migration/images/Mahabaleshwar_yf3qxa.png", type: "destination" },
   ],
   monsoon: [
@@ -25,7 +25,7 @@ export const seasonalSuggestions: Record<string, SuggestionItem[]> = {
   ],
   summer: [
     { id: "s1", name: "Sandhan Valley", tag: "Shadow Valley Trek", image: "https://res.cloudinary.com/djk32h7rn/image/upload/v1783060852/Sandhan-Valley-Shadow_rd8a2h.png", type: "destination" },
-    { id: "s2", name: "Bhandardhara", tag: "Lakeside Camping", image: "https://res.cloudinary.com/djk32h7rn/image/upload/v1783060933/01-Bhandardara_Camping_jpk0m3.jpg", type: "destination" },
+    { id: "s2", name: "Bhandardara", tag: "Lakeside Camping", image: "https://res.cloudinary.com/djk32h7rn/image/upload/v1783060933/01-Bhandardara_Camping_jpk0m3.jpg", type: "destination" },
   ],
 };
 

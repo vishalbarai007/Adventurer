@@ -6,10 +6,10 @@ const UsefulLinks = () => {
     {
       title: "Explore",
       links: [
-        { to: "/seasonal_destinations", text: "Destinations" },
-        { to: "#", text: "Offers" },
-        { to: "#", text: "Quick Bookings" },
-        { to: "#", text: "Organizations" },
+        { to: "/destinations", text: "Destinations" },
+        { to: "/destinations#coupons", text: "Offers & Deals" },
+        { to: "/treks", text: "Quick Bookings" },
+        { to: "/marketplace", text: "Local Guides" },
       ],
     },
     {
@@ -25,15 +25,15 @@ const UsefulLinks = () => {
 
   return (
     <div className="footer-links-wrapper" id="footer-useful-links">
-      {linkGroups.map((group, gIdx) => (
-        <div key={gIdx} className="footer-link-group">
+      {linkGroups.map((group) => (
+        <div key={group.title} className="footer-link-group">
           <h3 className="footer-section-title">
             <span className="footer-title-accent">{group.title.split(" ")[0]}</span>{" "}
             {group.title.split(" ").slice(1).join(" ")}
           </h3>
           <ul className="footer-link-list">
-            {group.links.map((link, index) => (
-              <li key={index} className="footer-link-item">
+            {group.links.map((link) => (
+              <li key={link.text} className="footer-link-item">
                 <Link to={link.to} className="footer-link">
                   <FiChevronRight className="footer-link-icon" size={14} />
                   <span>{link.text}</span>

@@ -14,7 +14,7 @@ import useSEO from "@/hooks/useSEO";
 
 const Blogs = () => {
     useSEO({
-      title: 'Blogs & Adventure Stories | Adventurer',
+      title: 'Blogs & Adventure Stories',
       description: 'Explore trekking guides, wilderness survival logs, gear reviews, and personal adventure stories shared by our globetrotting community.',
       keywords: 'trekking blogs, adventure logs, travel stories, hiking tips'
     });

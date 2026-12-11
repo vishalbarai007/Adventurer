@@ -12,6 +12,9 @@ export interface SEOProps {
   noindex?: boolean;
 }
 
+const DEFAULT_OG_IMAGE =
+  'https://adventurer-travel.vercel.app/assets/BrandLogos/Adventurer/Adventurer.jpg';
+
 export function useSEO({
   title,
   description,
@@ -21,13 +24,17 @@ export function useSEO({
   ogDescription,
   ogImage,
   ogUrl,
-  noindex
+  noindex,
 }: SEOProps) {
   useEffect(() => {
-    // Update title
-    document.title = title ? `${title} | ADVENTURER` : 'ADVENTURER | Explore Trekking & Adventure Travels';
+    const formattedTitle = title
+      ? /adventurer/i.test(title)
+        ? title
+        : `${title} | ADVENTURER`
+      : 'ADVENTURER | Explore Trekking & Adventure Travels';
 
-    // Helper to update meta tag content
+    document.title = formattedTitle;
+
     const updateMetaTag = (name: string, content: string, isProperty = false) => {
       const attribute = isProperty ? 'property' : 'name';
       let tag = document.querySelector(`meta[${attribute}="${name}"]`);
@@ -43,23 +50,28 @@ export function useSEO({
       }
     };
 
-    // Update basic tags
-    updateMetaTag('description', description || 'Discover stunning trekking trails, connect with certified local guides, and explore seasonal travel destinations.');
-    updateMetaTag('keywords', keywords || 'trekking, adventure, hiking trails, travel guides, escrows booking, seasonal travel');
+    const resolvedDescription =
+      description ||
+      'Discover stunning trekking trails, connect with certified local guides, and explore seasonal travel destinations.';
+    const resolvedImage = ogImage || DEFAULT_OG_IMAGE;
+
+    updateMetaTag('description', resolvedDescription);
+    updateMetaTag(
+      'keywords',
+      keywords ||
+        'trekking, adventure, hiking trails, travel guides, escrow booking, seasonal travel'
+    );
     updateMetaTag('robots', noindex ? 'noindex, nofollow' : 'index, follow');
 
-    // Update OG tags
-    updateMetaTag('og:title', ogTitle || title, true);
-    updateMetaTag('og:description', ogDescription || description || 'Discover stunning trekking trails with Adventurer', true);
-    updateMetaTag('og:image', ogImage || '/assets/BrandLogos/Adventurer/Logo.png', true);
+    updateMetaTag('og:title', ogTitle || formattedTitle, true);
+    updateMetaTag('og:description', ogDescription || resolvedDescription, true);
+    updateMetaTag('og:image', resolvedImage, true);
     updateMetaTag('og:url', ogUrl || window.location.href, true);
 
-    // Update Twitter tags
-    updateMetaTag('twitter:title', ogTitle || title);
-    updateMetaTag('twitter:description', ogDescription || description || 'Discover stunning trekking trails with Adventurer');
-    updateMetaTag('twitter:image', ogImage || '/assets/BrandLogos/Adventurer/Logo.png');
+    updateMetaTag('twitter:title', ogTitle || formattedTitle);
+    updateMetaTag('twitter:description', ogDescription || resolvedDescription);
+    updateMetaTag('twitter:image', resolvedImage);
 
-    // Update Canonical URL
     let canonicalLink = document.querySelector('link[rel="canonical"]');
     const canonicalUrl = canonical || window.location.href;
     if (canonicalUrl) {

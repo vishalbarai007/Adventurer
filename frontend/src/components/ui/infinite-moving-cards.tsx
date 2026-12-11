@@ -22,58 +22,49 @@ export const InfiniteMovingCards = ({
 }) => {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const scrollerRef = React.useRef<HTMLUListElement>(null);
+  const [start, setStart] = useState(false);
 
   useEffect(() => {
-    addAnimation();
-  }, []);
-  const [start, setStart] = useState(false);
-  function addAnimation() {
-    if (containerRef.current && scrollerRef.current) {
-      const scrollerContent = Array.from(scrollerRef.current.children);
+    const container = containerRef.current;
+    const scroller = scrollerRef.current;
+    if (!container || !scroller) return;
 
-      scrollerContent.forEach((item) => {
-        const duplicatedItem = item.cloneNode(true);
-        if (scrollerRef.current) {
-          scrollerRef.current.appendChild(duplicatedItem);
+    const clonedNodes: Node[] = [];
+    const existingOriginals = Array.from(scroller.children).filter(
+      (el) => el.getAttribute("data-cloned") !== "true"
+    );
+
+    existingOriginals.forEach((item) => {
+      const duplicatedItem = item.cloneNode(true) as HTMLElement;
+      duplicatedItem.setAttribute("data-cloned", "true");
+      duplicatedItem.setAttribute("aria-hidden", "true");
+      scroller.appendChild(duplicatedItem);
+      clonedNodes.push(duplicatedItem);
+    });
+
+    container.style.setProperty(
+      "--animation-direction",
+      direction === "left" ? "forwards" : "reverse"
+    );
+    container.style.setProperty(
+      "--animation-duration",
+      speed === "fast" ? "20s" : speed === "normal" ? "40s" : "80s"
+    );
+    setStart(true);
+
+    return () => {
+      clonedNodes.forEach((node) => {
+        if (node.parentNode === scroller) {
+          scroller.removeChild(node);
         }
       });
-
-      getDirection();
-      getSpeed();
-      setStart(true);
-    }
-  }
-  const getDirection = () => {
-    if (containerRef.current) {
-      if (direction === "left") {
-        containerRef.current.style.setProperty(
-          "--animation-direction",
-          "forwards"
-        );
-      } else {
-        containerRef.current.style.setProperty(
-          "--animation-direction",
-          "reverse"
-        );
-      }
-    }
-  };
-  const getSpeed = () => {
-    if (containerRef.current) {
-      if (speed === "fast") {
-        containerRef.current.style.setProperty("--animation-duration", "20s");
-      } else if (speed === "normal") {
-        containerRef.current.style.setProperty("--animation-duration", "40s");
-      } else {
-        containerRef.current.style.setProperty("--animation-duration", "80s");
-      }
-    }
-  };
+    };
+  }, [direction, speed, items]);
   return (
     <div
       ref={containerRef}
       className={cn(
-        "scroller relative z-20  max-w-7xl overflow-hidden [mask-image:linear-gradient(to_right,transparent,white_20%,white_80%,transparent)]",
+        "scroller relative z-20 w-full max-w-7xl overflow-hidden [mask-image:linear-gradient(to_right,transparent,white_20%,white_80%,transparent)]",
         className
       )}
     >
@@ -87,7 +78,7 @@ export const InfiniteMovingCards = ({
       >
         {items.map((item) => (
           <li
-            className="w-[400px] max-w-full relative rounded-2xl border border-white/[0.08] flex-shrink-0 px-8 py-8 md:w-[520px]"
+            className="w-[300px] sm:w-[400px] max-w-[85vw] relative rounded-2xl border border-white/[0.08] flex-shrink-0 px-6 sm:px-8 py-6 sm:py-8 md:w-[520px]"
             style={{
               background: "linear-gradient(135deg, rgba(1,44,24,0.8) 0%, rgba(0,10,5,0.9) 100%)",
               backdropFilter: "blur(12px)",

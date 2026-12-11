@@ -38,11 +38,11 @@ const Footer = (props: { color: string | undefined }) => {
             <div className="footer-contact-info">
               <div className="footer-contact-item">
                 <FiMapPin size={16} className="footer-contact-icon" />
-                <span>Mumbai, Maharashtra, India</span>
+                <span>Andheri, Mumbai, Maharashtra, India</span>
               </div>
               <div className="footer-contact-item">
                 <FiPhone size={16} className="footer-contact-icon" />
-                <span>+91 98765 43210</span>
+                <span>+91 77096 92329</span>
               </div>
               <div className="footer-contact-item">
                 <FiMail size={16} className="footer-contact-icon" />
@@ -52,7 +52,7 @@ const Footer = (props: { color: string | undefined }) => {
 
             {/* Social section (visible on mobile below brand) */}
             <div className="footer-social-mobile">
-              <SocialMedia />
+              <SocialMedia id="footer-social-media-mobile" />
             </div>
           </div>
 
@@ -63,7 +63,7 @@ const Footer = (props: { color: string | undefined }) => {
 
           {/* Column 3: Social (hidden on mobile, shown on desktop) */}
           <div className="footer-social-col">
-            <SocialMedia />
+            <SocialMedia id="footer-social-media" />
           </div>
 
           {/* Column 4: Contact Form */}

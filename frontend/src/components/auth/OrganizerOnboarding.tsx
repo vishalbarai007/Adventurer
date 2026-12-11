@@ -1,11 +1,13 @@
 import React, { useState } from "react";
 import { Building, Phone, FileText, CheckCircle, ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import httpClient from "@/services/httpClient";
 import { useAuth } from "@/contexts/AuthContext";
 
 export const OrganizerOnboarding: React.FC = () => {
   const { checkAuth } = useAuth();
+  const navigate = useNavigate();
   const [companyName, setCompanyName] = useState("");
   const [gstNumber, setGstNumber] = useState("");
   const [contactPhone, setContactPhone] = useState("");
@@ -37,17 +39,19 @@ export const OrganizerOnboarding: React.FC = () => {
         onboardingCompleted: true,
         businessDetails: {
           companyName: companyName.trim(),
-          gstNumber: gstNumber.trim(),
-          isVerified: false,
-          contactPhone: contactPhone.trim(),
+          registrationId: gstNumber.trim(),
+          experienceYears: 0,
+          treksHosted: 0,
+          aboutCompany: `Contact: ${contactPhone.trim()}`,
         },
       });
-      // Refresh user auth context state to bypass guard
       await checkAuth();
-    } catch (err: any) {
+      navigate("/dashboard", { replace: true });
+    } catch (err: unknown) {
       console.error(err);
+      const axiosErr = err as { response?: { data?: { error?: string } } };
       setError(
-        err.response?.data?.error || "Failed to save details. Please try again."
+        axiosErr.response?.data?.error || "Failed to save details. Please try again."
       );
     } finally {
       setLoading(false);

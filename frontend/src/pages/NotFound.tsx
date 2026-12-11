@@ -1,8 +1,16 @@
 import { motion } from "framer-motion";
 import { Compass, Map, Mountain, ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function NotFound() {
+  const { authState } = useAuth();
+  useSEO({
+    title: "Page Not Found",
+    description: "The requested page could not be found on Adventurer.",
+    noindex: true,
+  });
   return (
     <div className="min-h-screen flex flex-col justify-center items-center bg-brand-green text-white relative overflow-hidden">
       {/* Background decorations */}
@@ -75,7 +83,7 @@ export default function NotFound() {
           transition={{ delay: 0.8 }}
         >
           <Link 
-            to="/" 
+            to={authState === "authenticated" ? "/explore" : "/welcome"} 
             className="inline-flex items-center gap-2 bg-brand-gold text-brand-green px-8 py-4 rounded-full font-bold text-lg hover:bg-white hover:text-brand-green transition-colors duration-300 shadow-[0_0_20px_rgba(255,170,28,0.4)] hover:shadow-[0_0_30px_rgba(255,255,255,0.6)]"
           >
             <ArrowLeft size={24} />

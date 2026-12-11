@@ -13,6 +13,7 @@ import {
 import Footer from '@/components/common/Footer';
 import { NavigationMenuDemo } from '@/components/common/NavigationMenu';
 import useSEO from '@/hooks/useSEO';
+import { useAuth } from '@/contexts/AuthContext';
 
 const dropdownVariants = {
     hidden: { opacity: 0, height: 0 },
@@ -140,16 +141,18 @@ const TravelTipsPage = () => {
     const [selectedActivity, setSelectedActivity] = useState<string | null>(null);
     const [expandedLocation, setExpandedLocation] = useState<string | null>(null);
     const navigate = useNavigate();
+    const { authState } = useAuth();
 
     useSEO({
-        title: 'Adventure Playbook & Travel Tips | Adventurer',
+        title: 'Adventure Playbook & Travel Tips',
         description: 'Read packing lists, stargazing kits, terrain survival protocols, and seasonal recommendations for mountain, coastal, and desert hikes.',
         keywords: 'travel tips, packing lists, mountain survival, desert hiking'
     });
 
     return (
         <div className="min-h-screen bg-white font-jakarta">
-            <header className="bg-brand-green text-white py-16 relative overflow-hidden">
+            <NavigationMenuDemo />
+            <header className="bg-brand-green text-white pt-28 pb-16 relative overflow-hidden">
                 {/* Abstract background elements */}
                 <div className="absolute top-0 left-0 w-full h-full overflow-hidden opacity-10 pointer-events-none">
                     <motion.div animate={{ rotate: 360 }} transition={{ duration: 50, repeat: Infinity, ease: "linear" }} className="absolute -top-20 -left-20 text-brand-gold">
@@ -175,8 +178,6 @@ const TravelTipsPage = () => {
                     </motion.p>
                 </div>
             </header>
-            
-            <NavigationMenuDemo />
 
             <main className="container mx-auto px-4 py-16 space-y-24">
                 
@@ -201,7 +202,8 @@ const TravelTipsPage = () => {
                         </div>
                         <div className="flex-shrink-0">
                             <button 
-                                onClick={() => navigate('/login?redirect=/assistant')}
+                                type="button"
+                                onClick={() => navigate(authState === 'authenticated' ? '/assistant' : '/login?redirect=/assistant')}
                                 className="group relative inline-flex items-center justify-center gap-2 bg-brand-gold text-brand-green px-8 py-4 rounded-full font-bold text-lg hover:bg-white transition-all duration-300 shadow-[0_0_20px_rgba(255,170,28,0.4)] hover:shadow-[0_0_30px_rgba(255,255,255,0.6)] hover:-translate-y-1"
                             >
                                 Ask Trekky

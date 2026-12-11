@@ -9,18 +9,18 @@ import useSEO from "@/hooks/useSEO";
 
 const About_us: React.FC = () => {
   useSEO({
-    title: 'About Us | Adventurer',
+    title: 'About Us',
     description: 'Learn about Adventurer, our mission to simplify trekking adventure trips, our security tools, and our local guide integration.',
     keywords: 'about adventurer, trekking company, secure treks, travel platform team'
   });
 
   return (
-    <div className="bg-[rgb(149,113,79)] min-h-screen font-sans selection:bg-[#233115]/30 selection:text-white">
+    <div className="bg-[#4b3826] min-h-screen font-sans selection:bg-[#233115]/30 selection:text-white">
       {/* Navigation */}
       <NavigationMenuDemo />
 
       {/* Header / Title Section */}
-      <div className="container mx-auto px-6 pt-16 pb-8">
+      <div className="container mx-auto px-6 pt-24 pb-8">
         <AboutUsTitle />
       </div>
 

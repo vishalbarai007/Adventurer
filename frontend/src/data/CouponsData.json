@@ -1,51 +1,32 @@
 [
-    {
-      "title": "Uber",
-      "logo": "https://res.cloudinary.com/djk32h7rn/image/upload/v1778055934/adventurer_assets_migration/images/Uber_ytg6ai.png",
-      "description": "Grab Up to Rs 200 with Intercity Bookings",
-      "code": "USEIC15"
-    },
-    {
-      "title": "MakeMyTrip",
-      "logo": "https://res.cloudinary.com/djk32h7rn/image/upload/v1778055981/adventurer_assets_migration/images/MMK_ehygzs.png",
-      "description": "Sale: Up to Rs 2000 Off on Domestic Flights",
-      "code": "MMTSUPER"
-    },
-    {
-      "title": "FabHotels",
-      "logo": "https://res.cloudinary.com/djk32h7rn/image/upload/v1778055979/adventurer_assets_migration/images/FabHotels_hhjvdl.png",
-      "description": "AU Small Finance Bank Offer: Get Flat 30% Discount on Payments Today",
-      "code": "STAYAU"
-    },
-    {
-      "title": "Oyo",
-      "logo": "https://res.cloudinary.com/djk32h7rn/image/upload/v1778055990/adventurer_assets_migration/images/Oyo_yssxko.png",
-      "description": "Get Flat 33% Off on All OYO Hotel bookings in USA",
-      "code": "OYOGOUSA"
-    },
-    {
-      "title": "Oyo",
-      "logo": "https://res.cloudinary.com/djk32h7rn/image/upload/v1778055990/adventurer_assets_migration/images/Oyo_yssxko.png",
-      "description": "Get Flat 33% Off on All OYO Hotel bookings in USA",
-      "code": "OYOGOUSA"
-    },
-    {
-      "title": "FabHotels",
-      "logo": "https://res.cloudinary.com/djk32h7rn/image/upload/v1778055979/adventurer_assets_migration/images/FabHotels_hhjvdl.png",
-      "description": "AU Small Finance Bank Offer: Get Flat 30% Discount on Payments Today",
-      "code": "STAYAU"
-    },
-    {
-      "title": "Oyo",
-      "logo": "https://res.cloudinary.com/djk32h7rn/image/upload/v1778055990/adventurer_assets_migration/images/Oyo_yssxko.png",
-      "description": "Get Flat 33% Off on All OYO Hotel bookings in USA",
-      "code": "OYOGOUSA"
-    },
-    {
-      "title": "Trivago",
-      "logo": "https://res.cloudinary.com/djk32h7rn/image/upload/v1778055932/adventurer_assets_migration/images/Trivago_Logo_1_t3ko0f.png",
-      "description": "Get Flat 33% Off on All OYO Hotel bookings in USA",
-      "code": "OYOGOUSA"
-    }
-  ]
-  
+  {
+    "title": "Uber",
+    "logo": "https://res.cloudinary.com/djk32h7rn/image/upload/v1778055934/adventurer_assets_migration/images/Uber_ytg6ai.png",
+    "description": "Grab Up to ₹200 Off on Intercity Trailhead Rides",
+    "code": "USEIC15"
+  },
+  {
+    "title": "MakeMyTrip",
+    "logo": "https://res.cloudinary.com/djk32h7rn/image/upload/v1778055981/adventurer_assets_migration/images/MMK_ehygzs.png",
+    "description": "Sale: Up to ₹2,000 Off on Domestic Adventure Flights",
+    "code": "MMTSUPER"
+  },
+  {
+    "title": "FabHotels",
+    "logo": "https://res.cloudinary.com/djk32h7rn/image/upload/v1778055979/adventurer_assets_migration/images/FabHotels_hhjvdl.png",
+    "description": "Partner Offer: Flat 30% Off on Basecamp Stays",
+    "code": "STAYAU"
+  },
+  {
+    "title": "Oyo",
+    "logo": "https://res.cloudinary.com/djk32h7rn/image/upload/v1778055990/adventurer_assets_migration/images/Oyo_yssxko.png",
+    "description": "Get Flat 33% Off on Select OYO Homestays & Resorts",
+    "code": "OYOADV33"
+  },
+  {
+    "title": "Trivago",
+    "logo": "https://res.cloudinary.com/djk32h7rn/image/upload/v1778055932/adventurer_assets_migration/images/Trivago_Logo_1_t3ko0f.png",
+    "description": "Compare & Save Up to 25% on Hill Station Stays",
+    "code": "TRIVAGO25"
+  }
+]

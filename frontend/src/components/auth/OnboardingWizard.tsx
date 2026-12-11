@@ -59,28 +59,28 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete, 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const { register, setValue, watch } = useForm<OnboardingFormInputs>({
+  const { register, setValue, watch, handleSubmit, formState: { errors } } = useForm<OnboardingFormInputs>({
     defaultValues: {
-      gender: (user as any)?.travelerProfile?.gender || undefined,
-      dateOfBirth: (user as any)?.travelerProfile?.dateOfBirth || '',
-      emergencyContactName: (user as any)?.travelerProfile?.emergencyContact?.name || '',
-      emergencyContactPhone: (user as any)?.travelerProfile?.emergencyContact?.phone || '',
-      emergencyContactRelation: (user as any)?.travelerProfile?.emergencyContact?.relation || '',
+      gender: user?.travelerProfile?.gender || undefined,
+      dateOfBirth: user?.travelerProfile?.dateOfBirth || '',
+      emergencyContactName: user?.travelerProfile?.emergencyContact?.name || '',
+      emergencyContactPhone: user?.travelerProfile?.emergencyContact?.phone || '',
+      emergencyContactRelation: user?.travelerProfile?.emergencyContact?.relation || '',
       
-      tripsConducted: (user as any)?.organizationProfile?.tripsConducted || 0,
-      touristsHelped: (user as any)?.organizationProfile?.touristsHelped || 0,
-      teamSize: (user as any)?.organizationProfile?.teamSize || 1,
-      experienceYears: (user as any)?.organizationProfile?.experienceYears || (user as any)?.guideProfile?.experienceYears || 1,
+      tripsConducted: user?.organizationProfile?.tripsConducted || 0,
+      touristsHelped: user?.organizationProfile?.touristsHelped || 0,
+      teamSize: user?.organizationProfile?.teamSize || 1,
+      experienceYears: user?.organizationProfile?.experienceYears || user?.guideProfile?.experienceYears || 1,
       
-      nativeLocation: (user as any)?.guideProfile?.nativeLocation || '',
-      pricePerTrek: (user as any)?.guideProfile?.pricePerTrek || 1000,
-      availability: (user as any)?.guideProfile?.availability || 'weekends',
+      nativeLocation: user?.guideProfile?.nativeLocation || '',
+      pricePerTrek: user?.guideProfile?.pricePerTrek || 1000,
+      availability: user?.guideProfile?.availability || 'weekends',
       
-      userTags: (user as any)?.travelerProfile?.userTags || [],
-      specialityTags: (user as any)?.organizationProfile?.specialityTags || [],
-      statesCovered: (user as any)?.organizationProfile?.statesCovered || [],
-      languagesSpoken: (user as any)?.guideProfile?.languagesSpoken || [],
-      isActiveListing: (user as any)?.guideProfile?.isActiveListing !== undefined ? (user as any)?.guideProfile?.isActiveListing : true,
+      userTags: user?.travelerProfile?.userTags || [],
+      specialityTags: user?.organizationProfile?.specialityTags || [],
+      statesCovered: user?.organizationProfile?.statesCovered || [],
+      languagesSpoken: user?.guideProfile?.languagesSpoken || [],
+      isActiveListing: user?.guideProfile?.isActiveListing !== undefined ? user.guideProfile.isActiveListing : true,
     }
   });
 
@@ -89,12 +89,14 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete, 
   const watchedStatesCovered = watch('statesCovered') || [];
   const watchedLanguagesSpoken = watch('languagesSpoken') || [];
 
-  const handleChipToggle = (fieldName: keyof OnboardingFormInputs, value: string) => {
-    const currentList = watch(fieldName) as string[] || [];
+  type ArrayChipField = 'userTags' | 'specialityTags' | 'statesCovered' | 'languagesSpoken';
+
+  const handleChipToggle = (fieldName: ArrayChipField, value: string) => {
+    const currentList = watch(fieldName) || [];
     if (currentList.includes(value)) {
-      setValue(fieldName, currentList.filter(item => item !== value) as any);
+      setValue(fieldName, currentList.filter(item => item !== value));
     } else {
-      setValue(fieldName, [...currentList, value] as any);
+      setValue(fieldName, [...currentList, value]);
     }
   };
 
@@ -102,22 +104,20 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete, 
     setLoading(true);
     setError("");
 
-    // Calculate onboarding progress metric
-    // Step 1 (Account Creation) = 30%
-    // Step 2 (Profile Metrics) = 60%
-    // Step 3 (Setup Preferences) = 100%
-    const progressPercentage = isSkipped 
-      ? (completedStep === 2 ? 30 : 60)
-      : (completedStep === 2 ? 60 : 100);
+    const progressPercentage = isSkipped
+      ? 100
+      : completedStep === 2
+      ? 66
+      : 100;
 
     const values = watch();
 
-    const payload: any = {
-      role,
-      onboardingProgress: progressPercentage
+    const payload: Record<string, unknown> = {
+      onboardingProgress: progressPercentage,
+      isSkipped,
     };
 
-    if (role === 'traveler') {
+    if (!isSkipped && role === 'traveler') {
       payload.travelerProfile = {
         gender: values.gender || null,
         dateOfBirth: values.dateOfBirth || null,
@@ -128,24 +128,24 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete, 
         },
         userTags: values.userTags
       };
-    } else if (role === 'organizer') {
+    } else if (!isSkipped && role === 'organizer') {
       payload.organizationProfile = {
-        companyName: (user as any)?.organizationProfile?.companyName || (user as any)?.companyName || 'My Organization',
-        gstNumber: (user as any)?.organizationProfile?.gstNumber || (user as any)?.gstNumber || '',
+        companyName: user?.organizationProfile?.companyName || 'My Organization',
+        gstNumber: user?.organizationProfile?.gstNumber || '',
         tripsConducted: Number(values.tripsConducted || 0),
         touristsHelped: Number(values.touristsHelped || 0),
         teamSize: Number(values.teamSize || 1),
         experienceYears: Number(values.experienceYears || 0),
         specialityTags: values.specialityTags,
         statesCovered: values.statesCovered,
-        isVerified: (user as any)?.organizationProfile?.isVerified ?? false
+        isVerified: user?.organizationProfile?.isVerified ?? false
       };
-    } else if (role === 'guide') {
+    } else if (!isSkipped && role === 'guide') {
       payload.guideProfile = {
         nativeLocation: values.nativeLocation || '',
         languagesSpoken: values.languagesSpoken,
         availability: values.availability || 'all',
-        pricePerTrek: Number(values.pricePerTrek || 1000),
+        pricePerTrek: Math.max(100, Number(values.pricePerTrek || 1000)),
         experienceYears: Number(values.experienceYears || 0),
         isActiveListing: values.isActiveListing ?? true
       };
@@ -160,33 +160,34 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete, 
           onComplete();
         } else {
           if (role === 'traveler') {
-            navigate('/explore');
+            navigate('/explore', { replace: true });
           } else {
-            navigate('/dashboard');
+            navigate('/dashboard', { replace: true });
           }
         }
       } else {
         setStep(3);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      setError(err.response?.data?.error || "Failed to update onboarding progress. Please try again.");
+      const axiosErr = err as { response?: { data?: { error?: string } } };
+      setError(axiosErr.response?.data?.error || "Failed to update onboarding progress. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleNextStep = () => {
+  const handleNextStep = handleSubmit(() => {
     saveProgress(2, false);
-  };
+  });
 
   const handleSkipStep = () => {
     saveProgress(step, true);
   };
 
-  const handleFinalSubmit = () => {
+  const handleFinalSubmit = handleSubmit(() => {
     saveProgress(3, false);
-  };
+  });
 
   // Slide Animation Variants
   const slideVariants = {
@@ -375,9 +376,12 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete, 
                       <input 
                         type="text" 
                         placeholder="e.g. Matheran, Malshej Ghat"
-                        {...register("nativeLocation", { required: role === 'guide' })}
+                        {...register("nativeLocation", { required: role === 'guide' ? "Native guiding location is required" : false })}
                         className="w-full bg-[#1b3d2b] border border-emerald-900/50 rounded-xl py-3 px-4 text-sm text-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition"
                       />
+                      {errors.nativeLocation && (
+                        <p className="mt-1 text-xs text-red-400">{errors.nativeLocation.message}</p>
+                      )}
                     </div>
 
                     <div>
@@ -386,9 +390,15 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete, 
                         type="number"
                         min="100"
                         placeholder="e.g. 1000"
-                        {...register("pricePerTrek", { required: role === 'guide' })}
+                        {...register("pricePerTrek", {
+                          required: role === 'guide' ? "Price per trek is required" : false,
+                          min: { value: 100, message: "Minimum price is ₹100" }
+                        })}
                         className="w-full bg-[#1b3d2b] border border-emerald-900/50 rounded-xl py-3 px-4 text-sm text-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition"
                       />
+                      {errors.pricePerTrek && (
+                        <p className="mt-1 text-xs text-red-400">{errors.pricePerTrek.message}</p>
+                      )}
                     </div>
                   </div>
 

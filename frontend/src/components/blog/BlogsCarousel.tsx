@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button-slate";
 import { FiChevronLeft, FiChevronRight, FiBookOpen } from "react-icons/fi";
+import BlogModal from "@/components/blog/BlogModal";
 
 interface Blog {
   id: number;
@@ -17,21 +18,21 @@ interface BlogsCarouselProps {
 export default function BlogsCarousel({ destinations }: BlogsCarouselProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isAutoplay, setIsAutoplay] = useState(true);
+  const [activeBlog, setActiveBlog] = useState<Blog | null>(null);
 
-  const nextSlide = () => {
+  const nextSlide = useCallback(() => {
     setCurrentIndex((prev) => (prev === destinations.length - 1 ? 0 : prev + 1));
-  };
+  }, [destinations.length]);
 
-  const prevSlide = () => {
+  const prevSlide = useCallback(() => {
     setCurrentIndex((prev) => (prev === 0 ? destinations.length - 1 : prev - 1));
-  };
+  }, [destinations.length]);
 
-  // Autoplay functionality
   useEffect(() => {
-    if (!isAutoplay) return;
-    const interval = setInterval(nextSlide, 4500); // 4.5 seconds for better reading time
+    if (!isAutoplay || activeBlog) return;
+    const interval = setInterval(nextSlide, 4500);
     return () => clearInterval(interval);
-  }, [currentIndex, isAutoplay]);
+  }, [nextSlide, isAutoplay, activeBlog]);
 
   if (!destinations || destinations.length === 0) return null;
 
@@ -96,7 +97,9 @@ export default function BlogsCarousel({ destinations }: BlogsCarouselProps) {
                       {/* Read More button aligned with website theme */}
                       <div className="pt-4">
                         <Button
+                          type="button"
                           variant="default"
+                          onClick={() => setActiveBlog(blog)}
                           className="w-full bg-gradient-to-r from-[#ffaa1c] to-[#ff7757] text-[#012c18] font-bold rounded-full py-5 hover:shadow-lg hover:shadow-[#ffaa1c]/25 transition-all duration-300 flex items-center justify-center gap-2 group/btn"
                         >
                           <FiBookOpen className="w-4 h-4 transition-transform group-hover/btn:scale-110" />
@@ -153,6 +156,19 @@ export default function BlogsCarousel({ destinations }: BlogsCarouselProps) {
         </div>
 
       </div>
+
+      {activeBlog && (
+        <BlogModal
+          id={String(activeBlog.id)}
+          image={activeBlog.image || "/placeholder.svg"}
+          title={activeBlog.title}
+          author="Adventurer Editorial"
+          topic="Featured Story"
+          description={activeBlog.description}
+          date="Featured"
+          onClose={() => setActiveBlog(null)}
+        />
+      )}
     </div>
   );
 }

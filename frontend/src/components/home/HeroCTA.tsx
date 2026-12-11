@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,6 +16,7 @@ const adventurePrompts = [
 ];
 
 const HeroCTA = () => {
+  const { authState } = useAuth();
   const sectionRef = useRef<HTMLDivElement>(null);
   const compassRef = useRef<HTMLDivElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -22,6 +24,21 @@ const HeroCTA = () => {
   const [currentPrompt, setCurrentPrompt] = useState(0);
   const [displayText, setDisplayText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Precompute particle styles once so typewriter re-renders never teleport them
+  const particleStyles = useMemo(
+    () =>
+      Array.from({ length: 30 }).map((_, i) => ({
+        width: `${((i * 7) % 4) + 2}px`,
+        height: `${((i * 11) % 4) + 2}px`,
+        background:
+          i % 3 === 0 ? "#ffaa1c" : i % 3 === 1 ? "#ff7757" : "rgba(255,255,255,0.3)",
+        left: `${(i * 37) % 100}%`,
+        bottom: "-10px",
+        filter: "blur(0.5px)",
+      })),
+    []
+  );
 
   // Typewriter effect
   useEffect(() => {
@@ -120,6 +137,7 @@ const HeroCTA = () => {
 
   return (
     <section
+      id="target-section"
       ref={sectionRef}
       className="relative min-h-screen flex items-center justify-center overflow-hidden"
       style={{
@@ -129,19 +147,8 @@ const HeroCTA = () => {
     >
       {/* Particle system */}
       <div ref={particlesRef} className="absolute inset-0 pointer-events-none overflow-hidden">
-        {Array.from({ length: 30 }).map((_, i) => (
-          <div
-            key={i}
-            className="particle absolute rounded-full"
-            style={{
-              width: `${Math.random() * 4 + 2}px`,
-              height: `${Math.random() * 4 + 2}px`,
-              background: i % 3 === 0 ? "#ffaa1c" : i % 3 === 1 ? "#ff7757" : "rgba(255,255,255,0.3)",
-              left: `${Math.random() * 100}%`,
-              bottom: "-10px",
-              filter: "blur(0.5px)",
-            }}
-          />
+        {particleStyles.map((style, i) => (
+          <div key={i} className="particle absolute rounded-full" style={style} />
         ))}
       </div>
 
@@ -204,7 +211,7 @@ const HeroCTA = () => {
             {/* CTA area — not generic buttons */}
             <div className="hero-cta-area flex flex-col sm:flex-row items-start gap-6 pt-4">
               <Link
-                to="/login"
+                to={authState === "authenticated" ? "/explore" : "/login"}
                 className="group relative inline-flex items-center gap-3 px-8 py-4 rounded-full overflow-hidden transition-all duration-500"
                 style={{
                   background: "linear-gradient(135deg, #ffaa1c, #ff7757)",
@@ -286,19 +293,17 @@ const HeroCTA = () => {
                 {Array.from({ length: 36 }).map((_, i) => (
                   <div
                     key={i}
-                    className="absolute top-1/2 left-1/2"
+                    className="absolute inset-0"
                     style={{
-                      transform: `translate(-50%, -50%) rotate(${i * 10}deg)`,
+                      transform: `rotate(${i * 10}deg)`,
                     }}
                   >
                     <div
-                      className="absolute rounded-full"
+                      className="mx-auto rounded-full mt-2"
                       style={{
                         width: i % 9 === 0 ? "3px" : "1px",
                         height: i % 9 === 0 ? "12px" : "6px",
                         background: i % 9 === 0 ? "#ffaa1c" : "rgba(255,170,28,0.3)",
-                        top: "-140px",
-                        left: "-1px",
                       }}
                     />
                   </div>

@@ -22,7 +22,7 @@ export function AnimatedTestimonialsDemo() {
         "Data isn’t just numbers; it tells a story. The key is to structure it right and unlock its power!",
       name: "Yug Chaphekar",
       designation: "Database Management",
-      src: "/assets/Developers/Yug.png",
+      src: "https://api.dicebear.com/7.x/initials/svg?seed=Yug%20Chaphekar&backgroundColor=012c18&textColor=ffaa1c",
     },
     {
       quote:

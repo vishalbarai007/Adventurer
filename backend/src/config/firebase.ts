@@ -1,33 +1,37 @@
 import * as admin from 'firebase-admin';
 import * as path from 'path';
-
 import * as fs from 'fs';
 
-let serviceAccount: any;
+let serviceAccount: admin.ServiceAccount | undefined;
 
 if (process.env.FIREBASE_SERVICE_ACCOUNT) {
   try {
     serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
   } catch (e) {
-    console.error("Failed to parse FIREBASE_SERVICE_ACCOUNT environment variable:", e);
+    console.error('Failed to parse FIREBASE_SERVICE_ACCOUNT environment variable:', e);
   }
-} else {
-  // On Local Machine (Development): Read from local json file
-  serviceAccount = require(path.resolve(__dirname, '../../firebase_key.json'));
 }
 
 if (!serviceAccount) {
   const keyPath = path.resolve(__dirname, '../../firebase_key.json');
   if (fs.existsSync(keyPath)) {
-    serviceAccount = require(keyPath);
-  } else {
-    console.warn("WARNING: firebase_key.json not found and FIREBASE_SERVICE_ACCOUNT environment variable is not defined.");
+    try {
+      serviceAccount = JSON.parse(fs.readFileSync(keyPath, 'utf8'));
+    } catch (e) {
+      console.error('Failed to read or parse firebase_key.json:', e);
+    }
   }
 }
 
-if (!admin.apps.length && serviceAccount) {
+if (!serviceAccount) {
+  throw new Error(
+    'Firebase credentials missing: provide FIREBASE_SERVICE_ACCOUNT env var or backend/firebase_key.json.'
+  );
+}
+
+if (!admin.apps.length) {
   admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount)
+    credential: admin.credential.cert(serviceAccount),
   });
 }
 

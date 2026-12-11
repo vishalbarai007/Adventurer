@@ -1,149 +1,119 @@
-'use client'
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { GiCompass, GiMountains } from 'react-icons/gi';
+import { TfiMapAlt } from 'react-icons/tfi';
+import { MdTravelExplore } from 'react-icons/md';
+import { Button } from '@/components/ui/button-slate';
 
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
-import { GiCompass } from "react-icons/gi";
-import { TfiMapAlt } from "react-icons/tfi";
-import { MdTravelExplore } from "react-icons/md";
-import { GiMountains } from "react-icons/gi";
-import { Button } from '@/components/ui/button-slate'
-
-const useLoading = (duration: number = 3000): boolean => {
-    const [isLoading, setIsLoading] = useState(true)
-
-    useEffect(() => {
-        const timer = setTimeout(() => setIsLoading(false), duration)
-        return () => clearTimeout(timer)
-    }, [duration])
-
-    return isLoading
-}
-
-const IconWrapper = ({ children }: { children: React.ReactNode }) => (
-    <motion.div
-        className="text-[#EADED0] text-4xl md:text-6xl lg:text-8xl m-4"
-        initial={{ scale: 0, rotate: -180 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ duration: 1, delay: Math.random() * 0.5 }}
-    >
-        {children}
-    </motion.div>
-)
+const IconWrapper = ({
+  children,
+  delay,
+}: {
+  children: React.ReactNode;
+  delay: number;
+}) => (
+  <motion.div
+    className="text-[#EADED0] text-4xl md:text-6xl lg:text-7xl m-3 sm:m-4"
+    initial={{ scale: 0, rotate: -180 }}
+    animate={{ scale: 1, rotate: 0 }}
+    transition={{ duration: 0.7, delay }}
+  >
+    {children}
+  </motion.div>
+);
 
 export default function SplashScreen() {
-    const navigate = useNavigate()
-    const isLoading = useLoading(3000)
-    const [showWelcome, setShowWelcome] = useState(false)
-    const [exitAnimation, setExitAnimation] = useState(false)
+  const navigate = useNavigate();
+  const [stage, setStage] = useState<'loading' | 'welcome' | 'exiting'>('loading');
 
-    useEffect(() => {
-        let timer: NodeJS.Timeout
-        if (!isLoading) {
-            timer = setTimeout(() => setShowWelcome(true), 500)
-        }
-        return () => clearTimeout(timer)
-    }, [isLoading])
+  useEffect(() => {
+    if (stage === 'loading') {
+      const timer = setTimeout(() => setStage('welcome'), 1400);
+      return () => clearTimeout(timer);
+    }
+    if (stage === 'welcome') {
+      const timer = setTimeout(() => setStage('exiting'), 1400);
+      return () => clearTimeout(timer);
+    }
+    const timer = setTimeout(() => navigate('/welcome', { replace: true }), 450);
+    return () => clearTimeout(timer);
+  }, [stage, navigate]);
 
-    useEffect(() => {
-        let timer: NodeJS.Timeout
-        if (showWelcome) {
-            timer = setTimeout(() => {
-                setExitAnimation(true)
-            }, 3000)
-        }
-        return () => clearTimeout(timer)
-    }, [showWelcome])
+  return (
+    <div className="relative min-h-screen bg-[#112c1d] text-[#EADED0] flex items-center justify-center overflow-hidden px-4">
+      <button
+        type="button"
+        onClick={() => navigate('/welcome', { replace: true })}
+        className="absolute top-6 right-6 z-20 px-4 py-1.5 rounded-full text-xs font-semibold tracking-wider uppercase border border-[#EADED0]/30 text-[#EADED0]/80 hover:bg-[#EADED0] hover:text-[#112c1d] transition-colors"
+      >
+        Skip
+      </button>
 
-    useEffect(() => {
-        let timer: NodeJS.Timeout
-        if (exitAnimation) {
-            timer = setTimeout(() => navigate('/welcome'), 1000)
-        }
-        return () => clearTimeout(timer)
-    }, [exitAnimation, navigate])
+      <AnimatePresence mode="wait">
+        {stage === 'loading' && (
+          <motion.div
+            key="loading"
+            className="flex flex-wrap justify-center items-center text-center max-w-2xl"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <IconWrapper delay={0.05}><GiCompass size={48} /></IconWrapper>
+            <IconWrapper delay={0.15}><GiMountains size={48} /></IconWrapper>
+            <IconWrapper delay={0.25}><MdTravelExplore size={48} /></IconWrapper>
+            <IconWrapper delay={0.35}><TfiMapAlt size={48} /></IconWrapper>
 
-    return (
-        <div className="min-h-screen bg-[#112c1d] text-[#EADED0] flex items-center justify-center overflow-hidden">
-            <AnimatePresence>
-                {isLoading && (
-                    <motion.div
-                        key="loading"
-                        className="flex flex-wrap justify-center items-center mt-20"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                    >
-                        <IconWrapper><GiCompass size={52} /></IconWrapper>
-                        <IconWrapper><GiMountains size={52} /></IconWrapper>
-                        <IconWrapper><MdTravelExplore size={52} /></IconWrapper>
-                        <IconWrapper><TfiMapAlt size={52} /></IconWrapper>
-
-                        <motion.h1
-                            className="w-full text-center text-3xl md:text-4xl lg:text-5xl font-bold mt-8"
-                            initial={{ y: -50, opacity: 0 }}
-                            animate={{ y: 0, opacity: 1 }}
-                            transition={{ delay: 0.5 }}
-                        >
-                            Adventurer
-                        </motion.h1>
-                        <motion.p
-                            className="text-lg md:text-xl lg:text-2xl mt-4"
-                            initial={{ y: 50, opacity: 0 }}
-                            animate={{ y: 0, opacity: 1 }}
-                            transition={{ delay: 0.7 }}
-                        >
-                            Your gateway to unforgettable journeys
-                        </motion.p>
-                    </motion.div>
-                )}
-
-                {showWelcome && (
-                    <motion.div
-                        key="welcome"
-                        className="text-center mt-20"
-                        initial={{ opacity: 0, y: -50 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 50 }}
-                        transition={{ duration: 0.5 }}
-                    >
-                        <h1 className="text-5xl font-bold mb-4">Welcome to Adventurer</h1>
-                        <p className="text-2xl mb-6">Explore. Dream. Discover.</p>
-                        <Button
-                            variant="outline"
-                            className="bg-[#112c1d] text-[#EADED0] border-[#EADED0] hover:bg-[#EADED0] hover:text-[#112c1d]"
-                            onClick={() => setExitAnimation(true)}
-                        >
-                            Start Your Journey
-                        </Button>
-                    </motion.div>
-                )}
-
-                {exitAnimation && (
-                    <motion.div
-                        key="exit"
-                        className="absolute inset-0 bg-[#112c1d]"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ duration: 1 }}
-                    />
-                )}
-
-            </AnimatePresence>
-            {/* <motion.div
-                className="relative bottom-0 w-full flex justify-center "
-                initial={{ opacity: 0, y: 50 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1, duration: 0.5 }}
+            <motion.h1
+              className="w-full text-center text-3xl md:text-4xl lg:text-5xl font-bold mt-6"
+              initial={{ y: -24, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.25 }}
             >
-                <img
-                    src="https://res.cloudinary.com/djk32h7rn/image/upload/q_auto,f_auto/v1778055969/adventurer_assets_migration/images/Adventurer_yellow_wrya5w.png"
-                    alt="Adventurer Logo"
-                    className="w-[50%] h-auto"
-                />
-            </motion.div> */}
+              Adventurer
+            </motion.h1>
+            <motion.p
+              className="text-base md:text-xl lg:text-2xl mt-3 text-[#EADED0]/80"
+              initial={{ y: 24, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.4 }}
+            >
+              Your gateway to unforgettable journeys
+            </motion.p>
+          </motion.div>
+        )}
 
-        </div>
-    )
+        {stage === 'welcome' && (
+          <motion.div
+            key="welcome"
+            className="text-center max-w-xl"
+            initial={{ opacity: 0, y: -24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            transition={{ duration: 0.4 }}
+          >
+            <h1 className="text-4xl md:text-5xl font-bold mb-4">Welcome to Adventurer</h1>
+            <p className="text-xl md:text-2xl mb-6 text-[#EADED0]/85">Explore. Dream. Discover.</p>
+            <Button
+              variant="outline"
+              className="bg-[#112c1d] text-[#EADED0] border-[#EADED0] hover:bg-[#EADED0] hover:text-[#112c1d]"
+              onClick={() => navigate('/welcome', { replace: true })}
+            >
+              Start Your Journey
+            </Button>
+          </motion.div>
+        )}
+
+        {stage === 'exiting' && (
+          <motion.div
+            key="exit"
+            className="absolute inset-0 bg-[#112c1d]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.4 }}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
 }
-

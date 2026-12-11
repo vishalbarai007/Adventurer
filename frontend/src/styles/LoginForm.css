@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-
 .adv-root * { box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
 
 /* ── Layout & Responsive Containers ── */
@@ -120,18 +118,18 @@
 }
 .adv-input.err    { border-color: #E05252; box-shadow: 0 0 0 4px rgba(224,82,82,0.12); }
 
-/* ── Range slider ── */
-input[type=range] {
+/* ── Range slider (scoped to auth/onboarding forms) ── */
+.adv-root input[type=range] {
   -webkit-appearance: none; appearance: none;
   width: 100%; height: 4px; border-radius: 2px;
   background: rgba(168,213,181,0.25); outline: none; cursor: pointer;
 }
-input[type=range]::-webkit-slider-thumb {
+.adv-root input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
   background: #1B6630; border: 3px solid #fff; cursor: pointer;
   box-shadow: 0 2px 8px rgba(0,0,0,.3);
 }
-input[type=range]::-moz-range-thumb {
+.adv-root input[type=range]::-moz-range-thumb {
   width: 18px; height: 18px; border-radius: 50%;
   background: #1B6630; border: 3px solid #fff; cursor: pointer;
   box-shadow: 0 2px 8px rgba(0,0,0,.3);

@@ -1,5 +1,9 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { fetchCurrentUser, logoutUser as apiLogout } from '@/services/authService';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import {
+  exchangeOAuthCode,
+  fetchCurrentUser,
+  logoutUser as apiLogout,
+} from '@/services/authService';
 
 export type AuthState = 'checking' | 'unauthenticated' | 'authenticated';
 
@@ -9,13 +13,19 @@ export interface User {
   email: string;
   role?: string;
   name?: string;
-  profile_picture?: string;
+  bio?: string;
+  profile_picture?: string | null;
   profileCompleted?: boolean;
   onboardingCompleted?: boolean;
+  onboardingDismissed?: boolean;
   onboardingProgress?: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   activity?: any[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   travelerProfile?: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   organizationProfile?: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   guideProfile?: any;
   socialLinks?: {
     instagramUsername?: string | null;
@@ -45,31 +55,64 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authState, setAuthState] = useState<AuthState>('checking');
   const [user, setUser] = useState<User | null>(null);
 
-  const checkAuth = async (): Promise<User | null> => {
-    if (authState !== 'authenticated') {
-      setAuthState('checking');
-    }
+  const checkAuth = useCallback(async (): Promise<User | null> => {
     try {
       const userData = await fetchCurrentUser();
       setUser(userData);
       setAuthState('authenticated');
       return userData;
-    } catch (error) {
+    } catch {
       setUser(null);
       setAuthState('unauthenticated');
       return null;
     }
-  };
-
-  useEffect(() => {
-    checkAuth();
   }, []);
 
-  const logout = async () => {
+  useEffect(() => {
+    let active = true;
+
+    const initAuth = async () => {
+      // Handle OAuth one-time exchange code (or legacy ?token=) BEFORE calling /me
+      const params = new URLSearchParams(window.location.search);
+      const oauthCode = params.get('oauth_code');
+      const legacyToken = params.get('token');
+
+      if (oauthCode) {
+        params.delete('oauth_code');
+        const nextQuery = params.toString();
+        window.history.replaceState(
+          {},
+          document.title,
+          window.location.pathname + (nextQuery ? `?${nextQuery}` : '') + window.location.hash
+        );
+        await exchangeOAuthCode(oauthCode);
+      } else if (legacyToken) {
+        localStorage.setItem('jwt_token', legacyToken);
+        params.delete('token');
+        const nextQuery = params.toString();
+        window.history.replaceState(
+          {},
+          document.title,
+          window.location.pathname + (nextQuery ? `?${nextQuery}` : '') + window.location.hash
+        );
+      }
+
+      if (active) {
+        await checkAuth();
+      }
+    };
+
+    initAuth();
+    return () => {
+      active = false;
+    };
+  }, [checkAuth]);
+
+  const logout = useCallback(async () => {
     await apiLogout();
     setUser(null);
     setAuthState('unauthenticated');
-  };
+  }, []);
 
   return (
     <AuthContext.Provider value={{ authState, user, checkAuth, logout }}>
@@ -78,6 +121,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {

@@ -1,7 +1,9 @@
 import cloudinary from '../src/config/cloudinary';
-import { db } from '../src/config/firebase';
 import * as fs from 'fs';
 import * as path from 'path';
+
+const IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.avif']);
+const VIDEO_EXTS = new Set(['.mp4', '.mov', '.avi', '.mkv', '.webm']);
 
 const assetsDir = path.resolve(__dirname, '../../frontend/public/assets');
 
@@ -35,9 +37,13 @@ const migrateImages = async () => {
 
   for (const filePath of allFiles) {
     try {
-      // Determine if it's a video based on extension (simple check)
       const ext = path.extname(filePath).toLowerCase();
-      const isVideo = ['.mp4', '.mov', '.avi', '.mkv'].includes(ext);
+      const isVideo = VIDEO_EXTS.has(ext);
+      const isImage = IMAGE_EXTS.has(ext);
+      if (!isVideo && !isImage) {
+        console.log(`⏭️  Skipping non-media file: ${path.basename(filePath)}`);
+        continue;
+      }
 
       let result: any;
       if (isVideo) {

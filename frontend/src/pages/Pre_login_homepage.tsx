@@ -15,7 +15,7 @@ import useSEO from '@/hooks/useSEO'
 
 const Pre_login_homepage = () => {
   useSEO({
-    title: 'Welcome to Adventurer | Ultimate Trek & Travel Platform',
+    title: 'Ultimate Trek & Travel Platform',
     description: 'Adventurer connects passionate travelers with local verified trekking guides and organizers. Enjoy safe escrow payments and unforgettable hikes.',
     keywords: 'adventure travel, trekking routes, travel escrows, local tour guides, hiking platform'
   });

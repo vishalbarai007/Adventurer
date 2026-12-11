@@ -10,7 +10,9 @@ const ContactInfo = () => {
               </div>
               <div>
                 <h3 className="font-medium text-green-900">Email</h3>
-                <p className="text-green-700">adventurer2024@gmail.com</p>
+                <a href="mailto:hello@adventurer.com" className="text-green-700 hover:underline">
+                  hello@adventurer.com
+                </a>
               </div>
             </div>
             <div className="flex items-center gap-4">
@@ -19,7 +21,9 @@ const ContactInfo = () => {
               </div>
               <div>
                 <h3 className="font-medium text-green-900">Phone</h3>
-                <p className="text-green-700">+91 7709692329</p>
+                <a href="tel:+917709692329" className="text-green-700 hover:underline">
+                  +91 77096 92329
+                </a>
               </div>
             </div>
             <div className="flex items-center gap-4">
@@ -28,7 +32,7 @@ const ContactInfo = () => {
               </div>
               <div>
                 <h3 className="font-medium text-green-900">Address</h3>
-                <p className="text-green-700">Andheri,Mumbai,Maharashtra,India.</p>
+                <p className="text-green-700">Andheri, Mumbai, Maharashtra, India</p>
               </div>
             </div>
           </div>

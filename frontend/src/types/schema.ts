@@ -7,9 +7,10 @@ export interface UserDocument {
   lastLogin: string;
   onboardingProgress: number; // e.g., 33 for Step 1, 100 for Complete
   onboardingCompleted?: boolean;
+  onboardingDismissed?: boolean;
   profile_picture?: string;
   authProvider?: string;
-  activity?: any[];
+  activity?: Array<Record<string, unknown>>;
 
   // 1. Traveler Preferences (Always active baseline)
   travelerProfile?: {

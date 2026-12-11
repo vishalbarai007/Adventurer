@@ -52,10 +52,11 @@ const ContactForm: React.FC = () => {
 
         // Reset status after 4 seconds
         setTimeout(() => setStatus("idle"), 4000);
-      } catch (error: any) {
+      } catch (error: unknown) {
+        const apiErr = error as { response?: { data?: { error?: string } } };
         setStatus("error");
         setErrorMessage(
-          error.response?.data?.error || "Something went wrong. Please try again."
+          apiErr.response?.data?.error || "Something went wrong. Please try again."
         );
         setTimeout(() => setStatus("idle"), 4000);
       }
@@ -70,8 +71,8 @@ const ContactForm: React.FC = () => {
             Send us your query, and we will get back to you as soon as possible.
           </p>
           <iframe
-            title="Google Map"
-            src="https://www.google.com/maps/embed"
+            title="Adventurer Location Map"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=72.810%2C19.090%2C72.880%2C19.145&layer=mapnik&marker=19.1197%2C72.8464"
             className="w-full h-64 mt-4 border rounded-lg"
             loading="lazy"
           ></iframe>
